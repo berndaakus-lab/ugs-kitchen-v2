@@ -35,7 +35,8 @@ async function handler(req, res) {
     return res.status(400).json({ message: 'Only JPG, PNG, or WebP images are allowed.' })
   }
 
-  const path = `categories/${categoryId}.${ext}`
+  // A new file each time: other branches may still point at the old photo.
+  const path = `categories/${categoryId}-${Date.now()}.${ext}`
   const buffer = fs.readFileSync(file.filepath)
 
   // Upload (upsert) to the menu-images bucket

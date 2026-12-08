@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import * as XLSX from 'xlsx'
 import { adminDb, staffLogin, staffMe, staffLogout } from '../lib/adminDb'
+import { saveDishToBranches, saveCategoryToBranches } from '../lib/menuSync'
 import { can } from '../lib/permissions'
 import { useAdminPush } from '../hooks/usePush'
 import {
@@ -199,14 +200,37 @@ function StatCard({ icon, label, value, sub, color = 'orange' }) {
   )
 }
 
+// ── Branch tick boxes ─────────────────────────────────────────
+// `locked` is the branch being edited: always ticked.
+function BranchPicker({ branches, selected, locked, onChange }) {
+  const all = branches.every(b => selected.includes(b.id))
+  const toggle = id => onChange(selected.includes(id) ? selected.filter(x => x !== id) : [...selected, id])
+  return (
+    <div className="space-y-1.5">
+      <label className="flex items-center gap-2 text-sm font-extrabold">
+        <input type="checkbox" checked={all} onChange={() => onChange(all ? (locked ? [locked] : []) : branches.map(b => b.id))} />
+        All branches
+      </label>
+      {branches.map(b => (
+        <label key={b.id} className="flex items-center gap-2 text-sm font-semibold pl-4">
+          <input type="checkbox" checked={selected.includes(b.id)} disabled={b.id === locked} onChange={() => toggle(b.id)} />
+          {b.name}
+        </label>
+      ))}
+    </div>
+  )
+}
+
 // ── Category Manager (image + name + description) ─────────────
-function CategoryImageManager({ categories, onUpdate }) {
+function CategoryImageManager({ categories, branches, onUpdate }) {
   const [open,      setOpen]      = useState(false)
   const [uploading, setUploading] = useState({}) // { [id]: bool }
   const [previews,  setPreviews]  = useState({}) // { [id]: localObjectURL }
   const [imgErrors, setImgErrors] = useState({}) // { [id]: string }
   const [editing,   setEditing]   = useState(null) // cat being text-edited
   const [saving,    setSaving]    = useState(false)
+  const [also,      setAlso]      = useState({}) // { [id]: [other branch ids that get the same change] }
+  const targets = cat => [cat.branch_id, ...(also[cat.id] ?? [])]
 
   async function handleFileChange(cat, e) {
     const file = e.target.files?.[0]
@@ -222,6 +246,9 @@ function CategoryImageManager({ categories, onUpdate }) {
       const res = await fetch('/api/admin/upload-category-image', { method: 'POST', body: form })
       const data = await res.json()
       if (!res.ok) throw new Error(data.message || 'Upload failed.')
+      if (also[cat.id]?.length) {
+        await saveCategoryToBranches({ category: cat, changes: { image: data.imageUrl }, branchIds: targets(cat) })
+      }
       onUpdate()
     } catch (err) {
       setImgErrors(p => ({ ...p, [cat.id]: err.message }))
@@ -236,16 +263,12 @@ function CategoryImageManager({ categories, onUpdate }) {
     if (!editing) return
     setSaving(true)
     try {
-      const res = await fetch('/api/admin/update-category', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          categoryId:  editing.id,
-          name:        editing.name,
-          description: editing.description,
-        }),
+      const category = categories.find(c => c.id === editing.id)
+      await saveCategoryToBranches({
+        category,
+        changes: { name: editing.name.trim(), description: editing.description.trim() || null },
+        branchIds: targets(category),
       })
-      if (!res.ok) throw new Error((await res.json()).message)
       onUpdate()
       setEditing(null)
     } catch (err) {
@@ -291,7 +314,10 @@ function CategoryImageManager({ categories, onUpdate }) {
                   </div>
 
                   <div className="flex-1 min-w-0">
-                    <p className="text-xs font-bold text-brand-dark truncate">{cat.name}</p>
+                    <p className="text-xs font-bold text-brand-dark truncate">
+                      {cat.name}
+                      <span className="font-normal text-gray-400"> · {branches.find(b => b.id === cat.branch_id)?.name.replace('UGs Kitchen — ', '')}</span>
+                    </p>
                     {cat.description && !isEditing && (
                       <p className="text-[11px] text-gray-400 truncate mt-0.5">{cat.description}</p>
                     )}
@@ -314,6 +340,22 @@ function CategoryImageManager({ categories, onUpdate }) {
                     )}
                   </div>
                 </div>
+
+                {branches.length > 1 && (
+                  <details className="text-xs">
+                    <summary className="cursor-pointer font-semibold text-gray-500">
+                      Photo and text changes apply to: {targets(cat).length === 1 ? 'this branch only' : `${targets(cat).length} branches`}
+                    </summary>
+                    <div className="pt-2">
+                      <BranchPicker
+                        branches={branches}
+                        selected={targets(cat)}
+                        locked={cat.branch_id}
+                        onChange={ids => setAlso(p => ({ ...p, [cat.id]: ids.filter(id => id !== cat.branch_id) }))}
+                      />
+                    </div>
+                  </details>
+                )}
 
                 {/* Inline text editor */}
                 {isEditing && (
@@ -505,13 +547,25 @@ function Row({ label, value, bold }) {
 function MenuItemModal({ item, categories, branches, onSave, onClose, saving }) {
   const isNew = !item.id
   const [form, setForm] = useState(item)
+  const [branchIds, setBranchIds] = useState(item.branch_id ? [item.branch_id] : [])
 
   function set(key, val) { setForm(f => ({ ...f, [key]: val })) }
 
   function handleSubmit(e) {
     e.preventDefault()
     if (!form.name.trim() || !form.price || !form.branch_id) return
-    onSave(form)
+    onSave(form, branchIds, isNew ? null : item)
+  }
+
+  // The category list comes from one "home" branch: the dish's own when editing,
+  // otherwise one of the ticked ones.
+  function pickBranches(ids) {
+    setBranchIds(ids)
+    if (ids.includes(form.branch_id)) return
+    const home = ids[0] ?? ''
+    const name = categories.find(c => c.id === form.category_id)?.name
+    const category = categories.find(c => c.branch_id === home && c.name === name)
+    setForm(f => ({ ...f, branch_id: home, category_id: category?.id ?? '' }))
   }
 
   // Filter categories to current branch
@@ -531,19 +585,19 @@ function MenuItemModal({ item, categories, branches, onSave, onClose, saving }) 
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          {/* Branch (only shown if multiple exist) */}
+          {/* Branches (only shown if multiple exist) */}
           {branches.length > 1 && (
             <div>
-              <label className="block text-xs font-bold text-gray-500 mb-1.5 uppercase tracking-wider">Branch *</label>
-              <select
-                value={form.branch_id}
-                onChange={e => set('branch_id', e.target.value)}
-                className="w-full border-2 border-gray-200 rounded-xl px-3 py-2.5 text-sm font-semibold outline-none focus:border-brand-orange bg-white"
-                required
-              >
-                <option value="">Select branch…</option>
-                {branches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
-              </select>
+              <p className="block text-xs font-bold text-gray-500 mb-1.5 uppercase tracking-wider">Branches *</p>
+              <div className="border-2 border-gray-200 rounded-xl px-3 py-2.5">
+                <BranchPicker branches={branches} selected={branchIds} locked={isNew ? null : item.branch_id} onChange={pickBranches} />
+              </div>
+              {!isNew && branchIds.length > 1 && (
+                <p className="text-[11px] text-gray-400 mt-1">
+                  Ticked branches get these details (added if they don&apos;t have the dish). Each keeps its own Available / Out of Stock setting.
+                </p>
+              )}
+              {branchIds.length === 0 && <p className="text-[11px] text-red-500 mt-1">Tick at least one branch.</p>}
             </div>
           )}
 
@@ -1014,11 +1068,10 @@ export default function AdminPage() {
   }, [menuPage, menuBranch, menuSearch])
 
   const fetchCategories = useCallback(async () => {
-    let query = adminDb.from('categories').select('id, name, description, branch_id, image, sort_order').order('sort_order')
-    if (menuBranch !== 'all') query = query.eq('branch_id', menuBranch)
-    const { data } = await query
+    // All branches: the item form needs every branch's categories.
+    const { data } = await adminDb.from('categories').select('id, name, description, branch_id, image, sort_order').order('sort_order')
     setCategories(data ?? [])
-  }, [menuBranch])
+  }, [])
 
   const fetchReviews = useCallback(async () => {
     const { data } = await adminDb
@@ -1165,7 +1218,7 @@ export default function AdminPage() {
     setBranches(prev => prev.filter(b => b.id !== id))
   }
 
-  async function handleMenuSave(formData) {
+  async function handleMenuSave(formData, branchIds, original) {
     setFormSaving(true)
     const payload = {
       name:              formData.name.trim(),
@@ -1179,14 +1232,15 @@ export default function AdminPage() {
       branch_id:         formData.branch_id,
       wait_time_minutes: parseInt(formData.wait_time_minutes) || 30,
     }
-    if (formData.id) {
-      await adminDb.from('menu_items').update(payload).eq('id', formData.id)
-    } else {
-      await adminDb.from('menu_items').insert(payload)
+    try {
+      await saveDishToBranches({ payload, original, branchIds })
+      setMenuForm(null)
+    } catch (err) {
+      alert(`Could not save to every branch: ${err.message}`)
     }
     setFormSaving(false)
-    setMenuForm(null)
     fetchMenuItems()
+    fetchCategories()
   }
 
   async function handleMenuDelete(id) {
@@ -1883,7 +1937,11 @@ export default function AdminPage() {
 
               {/* Category image manager */}
               {categories.length > 0 && (
-                <CategoryImageManager categories={categories} onUpdate={fetchCategories} />
+                <CategoryImageManager
+                  categories={menuBranch === 'all' ? categories : categories.filter(c => c.branch_id === menuBranch)}
+                  branches={branches}
+                  onUpdate={fetchCategories}
+                />
               )}
 
               {/* Count + pagination info */}
