@@ -101,10 +101,10 @@ export default function Cashier() {
   return (
     <Layout fill me={me} right={
       <>
-        <button className="whitespace-nowrap rounded-lg bg-white/10 px-3 py-1.5 text-sm font-semibold hover:bg-white/20" onClick={() => setShowOnline(true)}>
+        <button className="whitespace-nowrap rounded-lg border border-brand-muted bg-white px-3 py-1.5 text-sm font-semibold hover:bg-brand-muted" onClick={() => setShowOnline(true)}>
           Online<span className="hidden sm:inline"> orders</span>
         </button>
-        <button className="whitespace-nowrap rounded-lg bg-white/10 px-3 py-1.5 text-sm font-semibold hover:bg-white/20" onClick={() => setShowRecent(true)}>
+        <button className="whitespace-nowrap rounded-lg border border-brand-muted bg-white px-3 py-1.5 text-sm font-semibold hover:bg-brand-muted" onClick={() => setShowRecent(true)}>
           Recent<span className="hidden sm:inline"> sales</span>
         </button>
       </>
@@ -120,7 +120,7 @@ export default function Cashier() {
               <button
                 key={c.id}
                 onClick={() => setCategory(c.id)}
-                className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-bold ${category === c.id ? 'bg-brand-dark text-white' : 'bg-white'}`}
+                className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-bold transition ${category === c.id ? 'bg-brand-dark text-white shadow' : 'border border-brand-muted bg-white hover:bg-brand-muted'}`}
               >
                 {c.name}
               </button>
@@ -137,7 +137,7 @@ export default function Cashier() {
                   key={item.id}
                   onClick={() => add(item)}
                   disabled={soldOut}
-                  className={`card flex min-h-[88px] min-w-0 flex-col justify-between text-left transition ${soldOut ? 'cursor-not-allowed opacity-50' : 'hover:ring-2 hover:ring-brand-orange active:scale-[0.98]'} ${s?.low && !soldOut ? 'ring-2 ring-amber-300' : ''}`}
+                  className={`card flex min-h-[88px] min-w-0 flex-col justify-between text-left transition ${soldOut ? 'cursor-not-allowed opacity-50' : 'hover:border-brand-orange hover:shadow-md active:scale-[0.98]'} ${s?.low && !soldOut ? 'ring-2 ring-amber-300' : ''}`}
                 >
                   <span className="break-words font-bold leading-tight">{item.name}</span>
                   <span className="mt-2 flex items-end justify-between gap-1">
@@ -174,7 +174,7 @@ export default function Cashier() {
             </div>
           ) : (
             <>
-              <div className="flex shrink-0 items-center justify-between border-b px-3 py-2 md:py-3">
+              <div className="flex shrink-0 items-center justify-between border-b border-brand-muted bg-brand-cream px-3 py-2 md:py-3">
                 <h2 className="font-black">Current sale{cart.length > 0 && <span className="font-semibold text-gray-500"> · {cart.reduce((n, i) => n + i.qty, 0)} items</span>}</h2>
                 {cart.length > 0 && (
                   <button className="text-sm text-red-600" onClick={() => setCart([])}><Trash2 size={16} className="inline" /> Clear</button>
@@ -182,7 +182,7 @@ export default function Cashier() {
               </div>
               <div className="min-h-0 flex-1 overflow-y-auto">
                 {cart.map(i => (
-                  <div key={i.menu_item_id} className="flex items-center gap-2 border-b px-3 py-2">
+                  <div key={i.menu_item_id} className="flex items-center gap-2 border-b border-brand-muted/70 px-3 py-2">
                     <div className="min-w-0 flex-1">
                       <div className="font-semibold leading-tight">{i.name}</div>
                       <div className="text-xs text-gray-500">{ghs(i.price)} each</div>
@@ -195,7 +195,7 @@ export default function Cashier() {
                 ))}
                 {!cart.length && <div className="p-4 text-center text-gray-400 md:p-8">Tap items to add them.</div>}
               </div>
-              <div className="shrink-0 space-y-2 border-t p-3">
+              <div className="shrink-0 space-y-2 border-t border-brand-muted bg-brand-cream/50 p-3">
                 {!shopOpen && (
                   <div className="rounded-xl bg-amber-50 p-2 text-sm font-semibold text-amber-900">
                     Outside working hours{hoursToday ? ` (today ${hoursToday})` : ''} — you can still sell.

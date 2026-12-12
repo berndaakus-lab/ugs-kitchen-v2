@@ -105,12 +105,12 @@ export default function Server() {
         </section>
 
         <aside className="max-h-[35%] min-h-0 min-w-0 shrink-0 overflow-y-auto border-t border-brand-muted bg-white md:max-h-none md:border-l md:border-t-0">
-          <div className="sticky top-0 z-10 flex border-b bg-white">
+          <div className="sticky top-0 z-10 flex border-b border-brand-muted bg-white">
             {[['walkin', `Walk-in (${queue.length})`], ['online', `Online (${online.orders.length})`]].map(([k, label]) => (
               <button
                 key={k}
                 onClick={() => { setTab(k); if (k === 'online' && online.query) online.load() }}
-                className={`flex-1 p-3 text-sm font-black ${tab === k ? 'border-b-2 border-brand-orange text-brand-dark' : 'text-gray-400'}`}
+                className={`flex-1 p-3 text-sm font-black transition ${tab === k ? 'border-b-2 border-brand-orange text-brand-dark' : 'text-gray-400 hover:text-gray-600'}`}
               >
                 {label}
               </button>
@@ -131,7 +131,7 @@ export default function Server() {
           ) : (
             <>
               {queue.map(s => (
-                <button key={s.id} onClick={() => open(s.id)} className="flex w-full flex-col gap-1 border-b p-3 text-left hover:bg-brand-cream">
+                <button key={s.id} onClick={() => open(s.id)} className="flex w-full flex-col gap-1 border-b border-brand-muted/70 p-3 text-left transition hover:bg-brand-cream">
                   <div className="flex items-center gap-2">
                     <span className="text-xl font-black">{s.ticket_no}</span>
                     <span className="text-xs text-gray-500">{time(s.created_at)}</span>
