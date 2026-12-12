@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
-import { PackageCheck, Settings } from 'lucide-react'
-import Layout, { ErrorText, Modal } from '@/components/Layout'
+import { PackageCheck, Search, Settings } from 'lucide-react'
+import Layout, { ErrorText, Modal, Stat } from '@/components/Layout'
 import { api, can, dateTime, time, useBranchEvents, useMe } from '@/lib/client'
 
 const ROLES = ['stock_receive', 'stock_count', 'stock_adjust', 'stock_setup', 'activity']   // permissions that open this page
@@ -24,6 +24,8 @@ export default function Stock() {
   const [adjusting, setAdjusting] = useState(null)
   const [history, setHistory] = useState(false)
   const [error, setError] = useState('')
+  const [q, setQ] = useState('')           // display-only filters for the table
+  const [show, setShow] = useState('all')
   const u = me?.user
   const may = { setup: can(u, 'stock_setup'), adjust: can(u, 'stock_adjust'), history: can(u, 'activity'), receive: can(u, 'stock_receive'), count: can(u, 'stock_count') }
 
@@ -40,12 +42,15 @@ export default function Stock() {
   useEffect(() => { if (me) load() }, [me, load])
   useBranchEvents(me?.user.branch_id, () => load(), 30000) // new deliveries, sales, counts
 
+  const count = st => (items || []).filter(i => i.status === st).length
+  const shown = (items || []).filter(i => (show === 'all' || (show === 'attention' ? i.status !== 'ok' : i.status === show)) && i.name.toLowerCase().includes(q.trim().toLowerCase()))
+
   return (
     <Layout me={me}>
-      <div className="mx-auto max-w-4xl space-y-4 p-3 md:p-4">
+      <div className="mx-auto max-w-6xl space-y-5 p-4 md:p-6">
         <div className="flex flex-wrap items-center gap-2">
           <div>
-            <h1 className="text-2xl font-black">Branch stock · {me?.user.branch_name}</h1>
+            <h1 className="page-title">Branch stock · {me?.user.branch_name}</h1>
             <p className="text-sm text-gray-600">Confirm food that arrived, see what is left, and do the closing count.</p>
           </div>
           <div className="ml-auto flex flex-wrap gap-2">
@@ -55,9 +60,18 @@ export default function Stock() {
         </div>
         <ErrorText>{error}</ErrorText>
 
+        {items && (
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            <Stat label="Items tracked" value={items.length} tone="border-0 bg-gradient-to-br from-brand-dark to-[#3a2412] text-white [&_div]:text-white" />
+            <Stat label="In stock (OK)" value={count('ok')} />
+            <Stat label="Running low" value={count('low')} tone={count('low') ? 'bg-amber-50' : 'bg-white'} />
+            <Stat label="Out" value={count('out')} tone={count('out') ? 'bg-red-50' : 'bg-white'} />
+          </div>
+        )}
+
         {/* Deliveries waiting to be confirmed */}
         {incoming.pending.length > 0 && (
-          <div className="card space-y-2 border-2 border-brand-orange">
+          <div className="card space-y-2 border-2 border-brand-orange bg-orange-50/40">
             <h2 className="text-lg font-black">Delivery from the kitchen — please confirm</h2>
             {incoming.pending.map(d => (
               <div key={d.id} className="flex flex-wrap items-center gap-2 rounded-xl bg-brand-cream p-3 text-sm">
@@ -79,17 +93,28 @@ export default function Stock() {
             {may.count && <button className="btn-dark ml-auto px-3 py-2 text-sm" onClick={() => setCounting(true)} disabled={!items?.length}>Closing count</button>}
             {may.history && <button className="btn-ghost px-3 py-2 text-sm" onClick={() => setHistory(true)}>History</button>}
           </div>
+          {items?.length > 0 && (
+            <div className="mb-3 flex flex-wrap items-center gap-2">
+              <div className="relative min-w-[200px] flex-1">
+                <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                <input className="input py-2 pl-9 text-sm" placeholder="Search an item…" value={q} onChange={e => setQ(e.target.value)} />
+              </div>
+              {[['all', 'All'], ['attention', 'Needs attention'], ['low', 'Low'], ['out', 'Out']].map(([k, label]) => (
+                <button key={k} onClick={() => setShow(k)} className={`chip ${show === k ? 'bg-brand-dark text-white' : 'bg-brand-muted hover:bg-brand-muted/70'}`}>{label}</button>
+              ))}
+            </div>
+          )}
           {!items ? <div className="text-gray-400">Loading…</div> : !items.length ? (
             <p className="text-sm text-gray-500">Nothing is tracked yet.{may.setup ? ' Set it up under Setup.' : ' Ask a manager to set it up.'}</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead className="text-left text-xs uppercase text-gray-500">
+                <thead className="sticky top-0 bg-white text-left text-xs uppercase tracking-wide text-gray-500">
                   <tr><th className="p-2">Item</th><th className="p-2 text-right">Left</th><th className="p-2 text-right">Received today</th><th className="p-2 text-right">Sold today</th><th className="p-2 text-right">Adjusted</th><th className="p-2" /></tr>
                 </thead>
-                <tbody className="divide-y">
-                  {items.map(i => (
-                    <tr key={i.id}>
+                <tbody className="divide-y divide-brand-muted/70">
+                  {shown.map(i => (
+                    <tr key={i.id} className="hover:bg-brand-cream/60">
                       <td className="p-2 font-semibold">{i.name} <span className="text-xs font-normal text-gray-500">({i.unit})</span></td>
                       <td className="p-2 text-right text-lg font-black">{fmt(i.on_hand)}</td>
                       <td className="p-2 text-right">{fmt(i.today.received)}</td>
@@ -103,6 +128,7 @@ export default function Stock() {
                   ))}
                 </tbody>
               </table>
+              {!shown.length && <p className="py-6 text-center text-sm text-gray-400">No items match.</p>}
             </div>
           )}
         </div>
