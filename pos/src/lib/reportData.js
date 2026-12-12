@@ -320,7 +320,7 @@ async function stockReport({ locations, branchId, startTs, endTs }) {
     if (m.kind === 'receive') r.received += q
     else if (m.kind === 'sale' || m.kind === 'online_sale') r.sold -= q
     else if (m.kind === 'sale_void' || m.kind === 'online_cancel') r.returned += q
-    else if (m.kind === 'waste') r.wasted -= q
+    else if (m.kind === 'waste' || m.kind === 'return_waste') r.wasted -= q
     else if (m.kind === 'count_adjust') r.count_diff += q
     else r.other += q
   }

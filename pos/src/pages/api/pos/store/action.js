@@ -5,7 +5,7 @@ import { sendPendingAlerts } from '@/lib/alerts'
 
 // POST { location?, action, … } — everything done at the warehouse or a kitchen.
 //   send     { to, lines: [{stock_item_id, qty}], note? }        Send food / ingredients
-//   return   { to, lines: [{stock_item_id, qty}], note (reason, required) }  Send stock back to its supplier
+//   return   { to, lines: [{stock_item_id, qty}], note (reason, required), type: good|spoilt }  Send stock back to its supplier
 //   receive  { dispatch_id, lines: [{line_id, qty_received}] }    Confirm a delivery
 //   produce  { recipe_id, batches, note? }                         Record food made
 //   count    { lines: [{stock_item_id, counted}], note? }          Count what's there
@@ -38,7 +38,7 @@ export default withAuth(async (req, res) => {
     result = { id: await rpc('inv_send', { p_from: loc.id, p_to: b.to, p_lines: b.lines || [], p_staff: sid, p_note: note }) }
   } else if (b.action === 'return') {
     if (!note) return res.status(400).json({ message: 'Give a reason for the return.' })
-    result = { id: await rpc('inv_return', { p_from: loc.id, p_to: b.to, p_lines: b.lines || [], p_staff: sid, p_reason: note }) }
+    result = { id: await rpc('inv_return', { p_from: loc.id, p_to: b.to, p_lines: b.lines || [], p_staff: sid, p_reason: note, p_type: b.type === 'spoilt' ? 'spoilt' : 'good' }) }
   } else if (b.action === 'receive') {
     result = { status: await rpc('inv_receive_at', { p_dispatch: b.dispatch_id, p_location: loc.id, p_lines: b.lines || [], p_staff: sid }) }
   } else if (b.action === 'produce') {

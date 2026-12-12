@@ -269,7 +269,7 @@ code,.k{background:var(--muted);border-radius:6px;padding:1px 7px;font-size:.92e
 <tr><td>Incoming</td><td>Confirm deliveries coming in. Change a number if less arrived.</td></tr>
 <tr><td>Make food</td><td>(Kitchens) Choose a recipe and number of batches. Ingredients come off stock, the food made goes on, and its cost is recalculated.</td></tr>
 <tr><td>Send</td><td>Send stock onward. Stock leaves the sender <b>immediately</b> and arrives when the receiver confirms.</td></tr>
-<tr><td>Return</td><td>Send stock <b>back</b> to the place that supplies you (wrong item, too much, spoilt on arrival). Needs a <b>reason</b>. See "Returning stock" below.</td></tr>
+<tr><td>Return</td><td>Send stock <b>back</b> to the place that supplies you, as <b>Good stock</b> (added back) or <b>Spoilt / waste</b> (recorded, not added). Needs a <b>reason</b>. See "Returning stock" below.</td></tr>
 <tr><td>Purchases</td><td>(Warehouse) Record what you bought: supplier, quantity, price per unit. Stock goes up and the item's cost becomes the average.</td></tr>
 <tr><td>Stock</td><td>What is there now, counts, waste and corrections.</td></tr>
 </table>
@@ -283,13 +283,20 @@ code,.k{background:var(--muted);border-radius:6px;padding:1px 7px;font-size:.92e
 <tr><td>Satellite kitchen</td><td>Central kitchen or the warehouse</td><td>Warehouse &amp; kitchens → <b>Return</b> tab</td></tr>
 <tr><td>Central kitchen</td><td>The warehouse</td><td>Warehouse &amp; kitchens → <b>Return</b> tab</td></tr>
 </table>
+<h4 style="margin:18px 0 6px">Two kinds of return</h4>
+<table>
+<tr><th>Type</th><th>Use it when</th><th>What happens at the receiver</th></tr>
+<tr><td><b>Good stock</b></td><td>The food is fine: wrong item, too much, sent to the wrong place.</td><td>When they confirm, it is <b>added to their stock</b> again.</td></tr>
+<tr><td><b>Spoilt / waste</b></td><td>The food is spoilt, damaged or unusable.</td><td>It is <b>recorded</b> (who sent it, how much, why) but <b>not added</b> to their stock. For a branch it also counts as <b>waste</b> in the branch's history and reports.</td></tr>
+</table>
 <ol class="steps">
 <li>Open the Return screen above. Choose where it goes (if there is a choice).</li>
 <li>Enter how many of each item you are sending back. You <b>cannot return more than you have</b>.</li>
+<li>Pick the type: <b>Good stock</b> or <b>Spoilt / waste</b>.</li>
 <li>Type the <b>reason</b> (required) and tap <b>Return stock</b>. It comes off your stock straight away.</li>
-<li>The other side sees it under <b>Incoming</b> with a purple <b>RETURN</b> tag and your reason. They confirm it like a delivery, and can change the number if less arrived (flagged short). Their stock goes up when they confirm.</li>
+<li>The other side sees it under <b>Incoming</b> with a purple <b>RETURN</b> tag, the type and your reason. They count what really arrived and tap <b>Confirm</b>; they can change the number if less arrived (flagged short). A good return then goes onto their stock; a spoilt one does not.</li>
 </ol>
-<div class="box warn"><b>Returns are not waste</b>If food is spoilt and nobody should reuse it, record <b>Waste</b> instead (Adjust, with a reason). A return is for stock that goes back into use. History shows the movements as "Returned to kitchen" and "Return received".</div>
+<div class="box tip"><b>Not sure which type?</b>Ask: "Can the kitchen use this again?" Yes = Good stock. No = Spoilt / waste. History shows the movements as "Returned to kitchen", "Returned as spoilt" and "Return received".</div>
 
 <h2 id="setup">16. Items, dishes and recipes (setup)</h2>
 <div class="box warn"><b>Be careful here</b>These pages change how stock is counted. Make changes slowly and tell your manager.</div>

@@ -258,11 +258,24 @@ function CountModal({ items, onClose, onDone }) {
   )
 }
 
+const ReturnTypePick = ({ type, setType }) => (
+  <div className="grid gap-2 sm:grid-cols-2">
+    {[['good', 'Good stock', 'Added to their stock when they confirm.'], ['spoilt', 'Spoilt / waste', 'Recorded, but NOT added to their stock.']].map(([k, label, hint]) => (
+      <button type="button" key={k} onClick={() => setType(k)} aria-pressed={type === k}
+        className={`rounded-xl border p-3 text-left ${type === k ? 'border-brand-dark bg-brand-dark text-white' : 'border-brand-muted bg-white'}`}>
+        <span className="block font-bold">{label}</span>
+        <span className={`block text-xs ${type === k ? 'text-white/70' : 'text-gray-500'}`}>{hint}</span>
+      </button>
+    ))}
+  </div>
+)
+
 // Send stock back to the kitchen that supplies this branch. Needs a reason; the
 // kitchen confirms it like a delivery.
 function ReturnModal({ items, onClose, onDone }) {
   const [qty, setQty] = useState({})
   const [reason, setReason] = useState('')
+  const [type, setType] = useState('good')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const have = items.filter(i => i.on_hand > 0)
@@ -273,7 +286,7 @@ function ReturnModal({ items, onClose, onDone }) {
     e.preventDefault()
     setBusy(true); setError('')
     try {
-      await api('stock/return', { method: 'POST', body: { lines, reason } })
+      await api('stock/return', { method: 'POST', body: { lines, reason, type } })
       onDone()
     } catch (err) {
       setError(err.message); setBusy(false)
@@ -294,6 +307,7 @@ function ReturnModal({ items, onClose, onDone }) {
           ))}
           {!have.length && <p className="text-sm text-gray-500">Nothing in stock to return.</p>}
         </div>
+        <ReturnTypePick type={type} setType={setType} />
         <input className="input py-2" placeholder="Reason (required)" value={reason} onChange={e => setReason(e.target.value)} />
         {tooMany && <p className="text-sm font-semibold text-red-700">You cannot return more than you have.</p>}
         <ErrorText>{error}</ErrorText>
@@ -343,7 +357,7 @@ function AdjustModal({ item, onClose, onDone }) {
 
 const KIND_LABEL = {
   receive: 'Delivery received', sale: 'Walk-in sale', sale_void: 'Sale voided', online_sale: 'Online order',
-  online_cancel: 'Online order cancelled', return_out: 'Returned to kitchen', return_in: 'Return received', count_adjust: 'Closing count', waste: 'Waste', manual: 'Correction',
+  online_cancel: 'Online order cancelled', return_out: 'Returned to kitchen', return_waste: 'Returned as spoilt', return_in: 'Return received', count_adjust: 'Closing count', waste: 'Waste', manual: 'Correction',
 }
 
 function HistoryModal({ onClose }) {
