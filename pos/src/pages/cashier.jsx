@@ -8,6 +8,7 @@ import { OnlineOrderPanel, OnlineOrderSearch, useOnlineOrders } from '@/componen
 import { usePrinter } from '@/components/Print'
 import { api, ghs, time, uuid, useBranchEvents, useMe } from '@/lib/client'
 import { isOpen, openHoursToday } from '@/lib/businessHours'
+import Loader from '@/components/Loader'
 
 const ROLES = ['sell']   // permissions that open this page
 
@@ -559,7 +560,7 @@ function RecentSales({ onClose, onReprint }) {
 
   return (
     <Modal title="Today's sales" onClose={onClose} wide>
-      {!sales ? <div className="text-gray-400">Loading…</div> : (
+      {!sales ? <Loader small label="Loading tickets…" /> : (
         <div className="divide-y">
           {sales.map(s => (
             <div key={s.id} className="flex flex-wrap items-center gap-2 py-2">

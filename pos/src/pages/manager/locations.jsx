@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Plus } from 'lucide-react'
 import Layout, { ErrorText, Modal } from '@/components/Layout'
 import { api, useMe } from '@/lib/client'
+import Loader from '@/components/Loader'
 
 const ROLES = ['locations']   // permissions that open this page
 
@@ -41,8 +42,8 @@ export default function Locations() {
 
   return (
     <Layout me={me}>
-      <div className="mx-auto max-w-4xl space-y-4 p-3 md:p-4">
-        <h1 className="text-2xl font-black">Places</h1>
+      <div className="mx-auto max-w-5xl space-y-5 p-4 md:p-6">
+        <h1 className="page-title">Places</h1>
         <p className="text-sm text-gray-600">
           Set up the warehouse, the central kitchen and the satellite kitchens, and choose which kitchen supplies each branch.
           Food goes: warehouse → central kitchen (prepared items) → satellite kitchens (cooked food) → their branches.
@@ -50,13 +51,13 @@ export default function Locations() {
         </p>
         <ErrorText>{error}</ErrorText>
         {saved && <p className="text-sm font-semibold text-green-700">{saved}</p>}
-        {!locations ? <div className="card text-gray-400">Loading…</div> : (
+        {!locations ? <div className="card"><Loader label="Loading places…" /></div> : (
           <>
-            <div className="card divide-y">
+            <div className="card divide-y divide-brand-muted/70">
               <h2 className="pb-1 text-lg font-black">Warehouse & central kitchen</h2>
               {[...of('warehouse'), ...of('central')].map(l => <Place key={l.id} l={l} />)}
             </div>
-            <div className="card divide-y">
+            <div className="card divide-y divide-brand-muted/70">
               <div className="flex items-center gap-2 pb-1">
                 <h2 className="text-lg font-black">Satellite kitchens</h2>
                 <button className="btn-primary ml-auto px-3 py-2 text-sm" onClick={() => setEditing({})}><Plus size={16} /> Add satellite kitchen</button>
@@ -66,7 +67,7 @@ export default function Locations() {
             <div className="card">
               <h2 className="pb-1 text-lg font-black">Branches</h2>
               <p className="mb-2 text-xs text-gray-500">Each branch gets its cooked food from one satellite kitchen.</p>
-              <div className="divide-y text-sm">
+              <div className="divide-y divide-brand-muted/70 text-sm">
                 {of('branch').map(b => (
                   <div key={b.id} className="flex flex-wrap items-center gap-2 py-2">
                     <b className="min-w-0 flex-1">{b.name}</b>

@@ -4,6 +4,7 @@ import { Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import Layout, { ErrorText, Stat } from '@/components/Layout'
 import ItemModal from '@/components/ItemModal'
 import { api, ghs, useMe } from '@/lib/client'
+import Loader from '@/components/Loader'
 
 const ROLES = ['stock_setup', 'purchases', 'recipes']   // permissions that open this page
 const KIND_LABEL = { raw: 'Raw ingredient', prepared: 'Prepared item', cooked: 'Cooked food' }
@@ -80,7 +81,7 @@ export default function Items() {
             )}
           </div>
 
-          {!data ? <div className="text-gray-400">Loading…</div> : (
+          {!data ? <Loader label="Loading stock items…" /> : (
             <div className="divide-y divide-brand-muted/70 text-sm">
               {shown.map(i => (
                 <div key={i.id} className="-mx-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl px-2 py-3 hover:bg-brand-cream/60">

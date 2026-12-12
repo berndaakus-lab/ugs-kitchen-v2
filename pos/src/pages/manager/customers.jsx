@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Download, Search } from 'lucide-react'
 import Layout, { ErrorText, Stat } from '@/components/Layout'
 import { api, can, ghs, dateTime, useMe } from '@/lib/client'
+import Loader from '@/components/Loader'
 
 const ROLES = ['customers']   // permissions that open this page
 
@@ -105,7 +106,7 @@ export default function Customers() {
             </div>
           ))}
           {rows && !rows.length && <div className="p-6 text-center text-gray-400">No customers yet.</div>}
-          {!rows && <div className="p-6 text-center text-gray-400">Loading…</div>}
+          {!rows && <Loader label="Loading customers…" />}
         </div>
       </div>
     </Layout>

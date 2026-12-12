@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/router'
 import { Bell, KeyRound, LogOut, Menu, PanelLeft, X, ChevronDown, Circle, LayoutGrid, Clock, CreditCard, UtensilsCrossed, Package, Warehouse, AlertTriangle, Tags, BookOpen, Truck, BarChart3, LineChart, Coins, Users, UserCog, ShieldCheck, MapPin } from 'lucide-react'
 import { api, can, roleLabel, sectionsFor, sectionOf } from '@/lib/client'
+import Loader from '@/components/Loader'
 
 // One icon per page (display only; routes and labels are unchanged).
 export const PAGE_ICON = {
@@ -164,7 +165,7 @@ export default function Layout({ me, children, right, fill }) {
             You're not on shift. Start your shift →
           </Link>
         )}
-        <main className={`min-h-0 flex-1 ${fill ? '' : 'overflow-y-auto'}`}>{me ? children : <div className="p-8 text-center text-gray-400">Loading…</div>}</main>
+        <main className={`min-h-0 flex-1 ${fill ? '' : 'overflow-y-auto'}`}>{me ? children : <Loader full />}</main>
       </div>
       {changingPin && <ChangePinModal onClose={() => setChangingPin(false)} />}
     </div>

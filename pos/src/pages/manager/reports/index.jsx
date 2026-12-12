@@ -4,6 +4,7 @@ import { FileSpreadsheet, Printer, RefreshCw } from 'lucide-react'
 import Layout, { ErrorText } from '@/components/Layout'
 import { TABS, filterSummary } from '@/components/ReportSections'
 import { api, can, useMe } from '@/lib/client'
+import Loader from '@/components/Loader'
 
 // Owner dashboard & reports (Module 4): sales, dishes, stock, cash and staff
 // for any period, walk-in and online together. Filters live in the address,
@@ -170,7 +171,7 @@ export default function Reports() {
         </div>
 
         <ErrorText>{error}</ErrorText>
-        {!report && !error && <div className="card py-10 text-center text-gray-400">Loading…</div>}
+        {!report && !error && <div className="card"><Loader label="Getting your report ready…" /></div>}
         {report && Section && <div className={loading ? 'opacity-60 transition' : ''}><Section r={report} /></div>}
       </div>
     </Layout>

@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { PackageCheck, Search, Settings } from 'lucide-react'
 import Layout, { ErrorText, Modal, Stat } from '@/components/Layout'
 import { api, can, dateTime, time, useBranchEvents, useMe } from '@/lib/client'
+import Loader from '@/components/Loader'
 
 const ROLES = ['stock_receive', 'stock_count', 'stock_adjust', 'stock_setup', 'activity']   // permissions that open this page
 const fmt = n => (Number.isInteger(Number(n)) ? Number(n) : Number(n).toFixed(1))
@@ -104,7 +105,7 @@ export default function Stock() {
               ))}
             </div>
           )}
-          {!items ? <div className="text-gray-400">Loading…</div> : !items.length ? (
+          {!items ? <Loader label="Loading stock…" /> : !items.length ? (
             <p className="text-sm text-gray-500">Nothing is tracked yet.{may.setup ? ' Set it up under Setup.' : ' Ask a manager to set it up.'}</p>
           ) : (
             <div className="overflow-x-auto">
@@ -302,7 +303,7 @@ function HistoryModal({ onClose }) {
   useEffect(() => { api('stock/movements').then(r => setRows(r.movements)) }, [])
   return (
     <Modal title="Stock history (last 100)" onClose={onClose} wide>
-      {!rows ? <div className="text-gray-400">Loading…</div> : (
+      {!rows ? <Loader label="Loading stock…" /> : (
         <div className="divide-y text-sm">
           {rows.map(m => (
             <div key={m.id} className="flex flex-wrap items-center gap-x-3 py-1.5">

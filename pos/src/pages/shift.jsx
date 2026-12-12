@@ -3,6 +3,7 @@ import { Printer } from 'lucide-react'
 import Layout, { ErrorText, Stat } from '@/components/Layout'
 import { usePrinter } from '@/components/Print'
 import { api, can, ghs, dateTime, time, METHOD_LABEL, shownMethods, useMe } from '@/lib/client'
+import Loader from '@/components/Loader'
 
 export default function Shift() {
   const [me, reloadMe] = useMe()
@@ -161,7 +162,7 @@ function SalesList({ sales }) {
 function ServerReport({ print }) {
   const [report, setReport] = useState(null)
   useEffect(() => { api('reports/served').then(r => setReport(r.report)) }, [])
-  if (!report) return <div className="card text-gray-400">Loading…</div>
+  if (!report) return <div className="card"><Loader label="Loading your report…" /></div>
 
   return (
     <>
@@ -253,7 +254,7 @@ function DutyShift({ me, reloadMe, print }) {
       </div>
     )
   }
-  if (!report) return <div className="card text-center text-gray-500">{error ? <ErrorText>{error}</ErrorText> : 'Loading…'}</div>
+  if (!report) return <div className="card text-center text-gray-500">{error ? <ErrorText>{error}</ErrorText> : <Loader label="Loading your report…" />}</div>
 
   const s = report.shift
   const closed = Boolean(s.closed_at)

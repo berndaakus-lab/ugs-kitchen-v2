@@ -5,6 +5,7 @@ import { Printer } from 'lucide-react'
 import { ErrorText } from '@/components/Layout'
 import { TABS, filterSummary } from '@/components/ReportSections'
 import { api, can, dateTime, useMe } from '@/lib/client'
+import Loader from '@/components/Loader'
 
 // Print-friendly report (A4) for "PDF / Print": every section on one page,
 // then the browser's print dialog, where "Save as PDF" makes the PDF.
@@ -56,7 +57,7 @@ export default function ReportPrint() {
         </div>
       </div>
       <ErrorText>{error}</ErrorText>
-      {!report && !error && <p className="py-10 text-center text-gray-400">Loading…</p>}
+      {!report && !error && <Loader label="Getting your report ready…" />}
       {report && TABS.map(([k, label, Section]) => (
         <div key={k} className="report-section space-y-3">
           <h2 className="text-xl font-black text-brand-brown">{label}</h2>
