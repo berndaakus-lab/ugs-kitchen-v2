@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { UserPlus } from 'lucide-react'
-import Layout, { Modal, ErrorText } from '@/components/Layout'
+import Layout, { Modal, ErrorText, Stat } from '@/components/Layout'
 import { api, can, useMe } from '@/lib/client'
 
 const ROLES = ['staff_assign']   // permissions that open this page
@@ -28,9 +28,9 @@ export default function StaffPage() {
 
   return (
     <Layout me={me}>
-      <div className="mx-auto max-w-3xl space-y-4 p-4">
+      <div className="mx-auto max-w-5xl space-y-5 p-4 md:p-6">
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-black">Staff{data && !data.can_pick_branch ? ` · ${me?.user.branch_name}` : ''}</h1>
+          <h1 className="page-title">Staff{data && !data.can_pick_branch ? ` · ${me?.user.branch_name}` : ''}</h1>
           {can(me?.user, 'roles_manage') && <Link href="/manager/roles" className="btn-ghost px-3 py-2 text-sm">Roles</Link>}
           <button className="btn-primary ml-auto px-3 py-2 text-sm" onClick={() => setAdding(true)}><UserPlus size={16} /> Add person</button>
         </div>
@@ -38,15 +38,24 @@ export default function StaffPage() {
           One login per person, for the POS and the website staff pages. You can give: {(data?.assignable || []).map(k => roleName[k]).join(', ') || '—'}.
         </p>
         <ErrorText>{error}</ErrorText>
+        {data && (
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            <Stat label="People" value={data.staff.filter(s => s.is_active).length} tone="border-0 bg-gradient-to-br from-brand-dark to-[#3a2412] text-white [&_div]:text-white" />
+            <Stat label="Can sign in" value={data.staff.filter(s => s.is_active && s.pos && s.pos.is_active).length} />
+            <Stat label="No login yet" value={data.staff.filter(s => s.is_active && !s.pos).length} tone={data.staff.some(s => s.is_active && !s.pos) ? 'bg-amber-50' : 'bg-white'} />
+            <Stat label="Removed" value={removedCount} />
+          </div>
+        )}
         {removedCount > 0 && (
           <label className="flex items-center gap-2 text-sm text-gray-600">
             <input type="checkbox" checked={showRemoved} onChange={e => setShowRemoved(e.target.checked)} /> Show removed people ({removedCount})
           </label>
         )}
         {data && data.staff.length > 8 && <input className="input" placeholder="Search people" value={q} onChange={e => setQ(e.target.value)} />}
-        <div className="card divide-y p-0">
+        <div className="card divide-y divide-brand-muted/70 overflow-hidden p-0">
           {shown.map(s => (
-            <div key={s.id} className="flex items-center gap-3 p-3">
+            <div key={s.id} className="flex items-center gap-3 p-3 hover:bg-brand-cream/60 md:px-4">
+              <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-muted text-sm font-black text-brand-brown">{s.name.split(' ').filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase()}</div>
               <div className="min-w-0 flex-1">
                 <div className="font-bold">{s.name} <span className="text-sm font-normal text-gray-500">@{s.username}</span>{s.is_me && <span className="ml-1 text-xs text-gray-400">(you)</span>}</div>
                 <div className="text-sm text-gray-500">
