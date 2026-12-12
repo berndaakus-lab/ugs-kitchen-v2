@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { AlertTriangle, ChevronRight, Clock, PackageCheck } from 'lucide-react'
+import { AlertTriangle, BookOpen, ChevronRight, Clock, PackageCheck } from 'lucide-react'
 import Layout, { PAGE_ICON } from '@/components/Layout'
 import { api, can, sectionsFor, useMe } from '@/lib/client'
 
@@ -70,6 +70,18 @@ export default function Home() {
             </div>
           </section>
         ))}
+
+        <section className="space-y-2">
+          <h2 className="text-sm font-black uppercase tracking-wide text-gray-500">Help</h2>
+          <a href="/training-guide.html" target="_blank" rel="noreferrer" className="card group flex items-center gap-3 p-4 transition hover:-translate-y-0.5 hover:border-brand-orange hover:shadow-md sm:max-w-md">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-brand-cream text-brand-orange"><BookOpen size={22} /></span>
+            <div className="min-w-0 flex-1">
+              <div className="text-lg font-black">Training guide</div>
+              <div className="text-sm text-gray-600">How every part of the POS works, step by step</div>
+            </div>
+            <ChevronRight size={20} className="shrink-0 text-gray-400" />
+          </a>
+        </section>
       </div>
     </Layout>
   )
