@@ -107,6 +107,9 @@ const DB_MESSAGES = {
   RECIPE_EMPTY:       [400, 'That recipe has no ingredients yet.'],
   SUPPLIER_NOT_SATELLITE: [400, 'A branch must be supplied by a satellite kitchen.'],
   ALREADY_RECEIVED:   [409, 'This delivery was already confirmed.'],
+  REASON_REQUIRED:    [400, 'Give a reason for the return.'],
+  RETURN_NOT_ALLOWED: [400, 'Stock can only be returned to the place that supplies you.'],
+  NOT_ENOUGH_STOCK:   [409, 'You cannot return more than you have in stock.'],
 }
 
 export function sendDbError(res, err) {

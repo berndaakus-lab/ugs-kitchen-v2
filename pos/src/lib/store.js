@@ -24,6 +24,11 @@ export async function storeFor(req) {
   return { loc }
 }
 
+// The places a store may RETURN stock to: the ones that are allowed to send to it.
+export function returnTargets(me, locations) {
+  return locations.filter(t => t.is_active && t.id !== me.id && destinations(t, locations).some(d => d.id === me.id))
+}
+
 // The places a store may send to (same rule as inv_step_allowed in the database).
 export function destinations(from, locations) {
   return locations.filter(t => t.is_active && t.id !== from.id && (
@@ -41,9 +46,9 @@ export async function storeSummary(loc, user) {
     db.from('inv_balances').select('stock_item_id, on_hand').eq('location_id', loc.id),
     db.from('inv_levels').select('stock_item_id, reorder_level').eq('location_id', loc.id),
     allLocations(),
-    db.from('inv_dispatches').select('id, from_location, status, note, sent_by, sent_at, received_at, inv_dispatch_lines(id, stock_item_id, qty_sent, qty_received)')
+    db.from('inv_dispatches').select('*, inv_dispatch_lines(id, stock_item_id, qty_sent, qty_received)')
       .eq('to_location', loc.id).order('sent_at', { ascending: false }).limit(30),
-    db.from('inv_dispatches').select('id, to_location, status, sent_at, received_at, inv_dispatch_lines(stock_item_id, qty_sent, qty_received)')
+    db.from('inv_dispatches').select('*, inv_dispatch_lines(stock_item_id, qty_sent, qty_received)')
       .eq('from_location', loc.id).gte('sent_at', new Date(Date.now() - 3 * 864e5).toISOString()).order('sent_at', { ascending: false }),
     db.from('inv_movements').select('stock_item_id, qty, kind').eq('location_id', loc.id).gte('at', dayStart()),
   ])
@@ -78,6 +83,7 @@ export async function storeSummary(loc, user) {
     location: { ...loc, kind_label: KIND_LABEL[loc.kind] },
     stock,
     destinations: destinations(loc, locations).map(t => ({ id: t.id, name: t.name, kind: t.kind })),
+    return_to: returnTargets(loc, locations).map(t => ({ id: t.id, name: t.name, kind: t.kind })),
     incoming: incoming.data.map(d => ({ ...d, from_name: byId[d.from_location]?.name, sent_by_name: names[d.sent_by], inv_dispatch_lines: d.inv_dispatch_lines.map(lineView) })),
     sent: sentToday.data.map(d => ({ ...d, to_name: byId[d.to_location]?.name, inv_dispatch_lines: d.inv_dispatch_lines.map(lineView) })),
   }

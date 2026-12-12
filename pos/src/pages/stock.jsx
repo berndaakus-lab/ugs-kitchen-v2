@@ -24,11 +24,12 @@ export default function Stock() {
   const [counting, setCounting] = useState(false)
   const [adjusting, setAdjusting] = useState(null)
   const [history, setHistory] = useState(false)
+  const [returning, setReturning] = useState(false)
   const [error, setError] = useState('')
   const [q, setQ] = useState('')           // display-only filters for the table
   const [show, setShow] = useState('all')
   const u = me?.user
-  const may = { setup: can(u, 'stock_setup'), adjust: can(u, 'stock_adjust'), history: can(u, 'activity'), receive: can(u, 'stock_receive'), count: can(u, 'stock_count') }
+  const may = { setup: can(u, 'stock_setup'), adjust: can(u, 'stock_adjust'), history: can(u, 'activity'), receive: can(u, 'stock_receive'), count: can(u, 'stock_count'), ret: can(u, 'stock_adjust') }
 
   const load = useCallback(async () => {
     try {
@@ -92,6 +93,7 @@ export default function Stock() {
           <div className="mb-2 flex flex-wrap items-center gap-2">
             <h2 className="text-lg font-black">Stock now</h2>
             {may.count && <button className="btn-dark ml-auto px-3 py-2 text-sm" onClick={() => setCounting(true)} disabled={!items?.length}>Closing count</button>}
+            {may.ret && <button className="btn-ghost px-3 py-2 text-sm" onClick={() => setReturning(true)} disabled={!items?.length}>Return to kitchen</button>}
             {may.history && <button className="btn-ghost px-3 py-2 text-sm" onClick={() => setHistory(true)}>History</button>}
           </div>
           {items?.length > 0 && (
@@ -153,6 +155,7 @@ export default function Stock() {
       {receiving && <ReceiveModal dispatch={receiving} onClose={() => setReceiving(null)} onDone={() => { setReceiving(null); load() }} />}
       {counting && <CountModal items={items} onClose={() => setCounting(false)} onDone={load} />}
       {adjusting && <AdjustModal item={adjusting} onClose={() => setAdjusting(null)} onDone={() => { setAdjusting(null); load() }} />}
+      {returning && <ReturnModal items={items} onClose={() => setReturning(false)} onDone={() => { setReturning(false); load() }} />}
       {history && <HistoryModal onClose={() => setHistory(false)} />}
     </Layout>
   )
@@ -255,6 +258,51 @@ function CountModal({ items, onClose, onDone }) {
   )
 }
 
+// Send stock back to the kitchen that supplies this branch. Needs a reason; the
+// kitchen confirms it like a delivery.
+function ReturnModal({ items, onClose, onDone }) {
+  const [qty, setQty] = useState({})
+  const [reason, setReason] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const have = items.filter(i => i.on_hand > 0)
+  const lines = Object.entries(qty).filter(([, v]) => Number(v) > 0).map(([stock_item_id, v]) => ({ stock_item_id, qty: Number(v) }))
+  const tooMany = have.some(i => Number(qty[i.id]) > i.on_hand)
+
+  async function submit(e) {
+    e.preventDefault()
+    setBusy(true); setError('')
+    try {
+      await api('stock/return', { method: 'POST', body: { lines, reason } })
+      onDone()
+    } catch (err) {
+      setError(err.message); setBusy(false)
+    }
+  }
+
+  return (
+    <Modal title="Return to the kitchen" onClose={onClose}>
+      <form onSubmit={submit} className="space-y-3">
+        <p className="text-sm text-gray-600">Send stock back to the kitchen that supplies this branch (wrong item, too much, spoilt on arrival). It comes off your stock now; the kitchen confirms it when it arrives.</p>
+        <div className="max-h-[45vh] space-y-2 overflow-y-auto">
+          {have.map(i => (
+            <div key={i.id} className="flex items-center gap-2">
+              <div className="min-w-0 flex-1 font-semibold">{i.name} <span className="text-xs font-normal text-gray-500">({fmt(i.on_hand)} {i.unit} here)</span></div>
+              <input className={`input w-24 py-2 text-right text-lg font-bold ${Number(qty[i.id]) > i.on_hand ? 'border-red-400 text-red-700' : ''}`} type="number" min="0" step="any" inputMode="decimal" placeholder="—"
+                value={qty[i.id] ?? ''} onChange={e => setQty(q => ({ ...q, [i.id]: e.target.value }))} />
+            </div>
+          ))}
+          {!have.length && <p className="text-sm text-gray-500">Nothing in stock to return.</p>}
+        </div>
+        <input className="input py-2" placeholder="Reason (required)" value={reason} onChange={e => setReason(e.target.value)} />
+        {tooMany && <p className="text-sm font-semibold text-red-700">You cannot return more than you have.</p>}
+        <ErrorText>{error}</ErrorText>
+        <button className="btn-primary w-full" disabled={busy || tooMany || !lines.length || !reason.trim()}>{busy ? 'Returning…' : 'Return stock'}</button>
+      </form>
+    </Modal>
+  )
+}
+
 function AdjustModal({ item, onClose, onDone }) {
   const [kind, setKind] = useState('waste')
   const [qty, setQty] = useState('')
@@ -295,7 +343,7 @@ function AdjustModal({ item, onClose, onDone }) {
 
 const KIND_LABEL = {
   receive: 'Delivery received', sale: 'Walk-in sale', sale_void: 'Sale voided', online_sale: 'Online order',
-  online_cancel: 'Online order cancelled', count_adjust: 'Closing count', waste: 'Waste', manual: 'Correction',
+  online_cancel: 'Online order cancelled', return_out: 'Returned to kitchen', return_in: 'Return received', count_adjust: 'Closing count', waste: 'Waste', manual: 'Correction',
 }
 
 function HistoryModal({ onClose }) {

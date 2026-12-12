@@ -5,6 +5,7 @@ import { sendPendingAlerts } from '@/lib/alerts'
 
 // POST { location?, action, … } — everything done at the warehouse or a kitchen.
 //   send     { to, lines: [{stock_item_id, qty}], note? }        Send food / ingredients
+//   return   { to, lines: [{stock_item_id, qty}], note (reason, required) }  Send stock back to its supplier
 //   receive  { dispatch_id, lines: [{line_id, qty_received}] }    Confirm a delivery
 //   produce  { recipe_id, batches, note? }                         Record food made
 //   count    { lines: [{stock_item_id, counted}], note? }          Count what's there
@@ -12,6 +13,7 @@ import { sendPendingAlerts } from '@/lib/alerts'
 //   purchase { supplier_id?, lines: [{stock_item_id, qty, unit_cost}], note? }  (warehouse)
 const RULES = {
   send:     { perm: 'stock_send',    shift: true },
+  return:   { perm: 'stock_send',    shift: true },
   receive:  { perm: 'stock_receive', shift: true },
   produce:  { perm: 'production',    shift: true },
   count:    { perm: 'stock_count',   shift: true },
@@ -34,6 +36,9 @@ export default withAuth(async (req, res) => {
 
   if (b.action === 'send') {
     result = { id: await rpc('inv_send', { p_from: loc.id, p_to: b.to, p_lines: b.lines || [], p_staff: sid, p_note: note }) }
+  } else if (b.action === 'return') {
+    if (!note) return res.status(400).json({ message: 'Give a reason for the return.' })
+    result = { id: await rpc('inv_return', { p_from: loc.id, p_to: b.to, p_lines: b.lines || [], p_staff: sid, p_reason: note }) }
   } else if (b.action === 'receive') {
     result = { status: await rpc('inv_receive_at', { p_dispatch: b.dispatch_id, p_location: loc.id, p_lines: b.lines || [], p_staff: sid }) }
   } else if (b.action === 'produce') {

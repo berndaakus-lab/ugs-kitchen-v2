@@ -63,6 +63,7 @@ export default function Store() {
     const t = [['incoming', 'Incoming']]
     if (['central', 'satellite'].includes(loc.kind) && can(u, 'production')) t.push(['produce', 'Make food'])
     if (can(u, 'stock_send') && data.destinations.length) t.push(['send', 'Send'])
+    if (can(u, 'stock_send') && data.return_to?.length) t.push(['return', 'Return'])
     if (loc.kind === 'warehouse' && can(u, 'purchases')) t.push(['purchase', 'Purchases'])
     t.push(['stock', 'Stock'])
     return t
@@ -105,6 +106,7 @@ export default function Store() {
             {tab === 'incoming' && <Incoming data={data} me={me} onDone={reload} />}
             {tab === 'produce' && <Produce data={data} onDone={reload} />}
             {tab === 'send' && <SendForm data={data} me={me} onDone={reload} />}
+            {tab === 'return' && <ReturnForm data={data} onDone={reload} />}
             {tab === 'purchase' && <Purchase data={data} me={me} onDone={reload} />}
             {tab === 'stock' && <StockList data={data} me={me} onDone={reload} />}
           </>
@@ -133,9 +135,9 @@ function Incoming({ data, me, onDone }) {
         {pending.map(d => (
           <div key={d.id} className="flex flex-wrap items-center gap-3 rounded-xl border p-3">
             <div className="min-w-0 flex-1">
-              <div className="font-bold">From {d.from_name} <span className="font-normal text-gray-500">· {dateTime(d.sent_at)}{d.sent_by_name ? ` · ${d.sent_by_name}` : ''}</span></div>
+              <div className="font-bold">{d.kind === 'return' && <span className="mr-2 rounded-full bg-purple-100 px-2 py-0.5 text-xs font-bold text-purple-800">RETURN</span>}From {d.from_name} <span className="font-normal text-gray-500">· {dateTime(d.sent_at)}{d.sent_by_name ? ` · ${d.sent_by_name}` : ''}</span></div>
               <Lines lines={d.inv_dispatch_lines} />
-              {d.note && <div className="text-xs text-gray-500">Note: {d.note}</div>}
+              {d.kind === 'return' ? <div className="text-sm font-semibold text-purple-800">Reason: {d.reason || d.note}</div> : d.note && <div className="text-xs text-gray-500">Note: {d.note}</div>}
             </div>
             {can(me.user, 'stock_receive') && <button className="btn-primary px-4 py-2" onClick={() => setReceiving(d)}><PackageCheck size={18} /> Confirm</button>}
           </div>
@@ -147,7 +149,7 @@ function Incoming({ data, me, onDone }) {
           {recent.map(d => (
             <div key={d.id} className="flex flex-wrap items-start gap-2 border-b pb-2 text-sm">
               <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${STATUS[d.status][0]}`}>{STATUS[d.status][1]}</span>
-              <div className="min-w-0 flex-1"><b>{d.from_name}</b> · {d.received_at ? dateTime(d.received_at) : ''}<Lines lines={d.inv_dispatch_lines} /></div>
+              <div className="min-w-0 flex-1">{d.kind === 'return' && <span className="mr-1 rounded-full bg-purple-100 px-2 py-0.5 text-xs font-bold text-purple-800">RETURN</span>}<b>{d.from_name}</b> · {d.received_at ? dateTime(d.received_at) : ''}{d.kind === 'return' && d.reason ? <span className="text-xs text-gray-500"> · {d.reason}</span> : null}<Lines lines={d.inv_dispatch_lines} /></div>
             </div>
           ))}
         </div>
@@ -359,13 +361,54 @@ function SendForm({ data, me, onDone }) {
           {data.sent.map(d => (
             <div key={d.id} className="flex flex-wrap items-start gap-2 border-b pb-2 text-sm">
               <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${STATUS[d.status][0]}`}>{STATUS[d.status][1]}</span>
-              <div className="min-w-0 flex-1"><b>{d.to_name}</b> · {time(d.sent_at)}<Lines lines={d.inv_dispatch_lines} /></div>
+              <div className="min-w-0 flex-1">{d.kind === 'return' && <span className="mr-1 rounded-full bg-purple-100 px-2 py-0.5 text-xs font-bold text-purple-800">RETURN</span>}<b>{d.to_name}</b> · {time(d.sent_at)}{d.kind === 'return' && d.reason ? <span className="text-xs text-gray-500"> · {d.reason}</span> : null}<Lines lines={d.inv_dispatch_lines} /></div>
             </div>
           ))}
         </div>
       )}
       {quick.modal}
     </div>
+  )
+}
+
+// Send stock BACK to the place that supplies this one. Needs a reason; the
+// other side confirms it like a delivery.
+function ReturnForm({ data, onDone }) {
+  const [to, setTo] = useState(data.return_to[0]?.id || '')
+  const [lines, setLines] = useState([])
+  const [reason, setReason] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState('')
+  const [error, setError] = useState('')
+  const onHand = Object.fromEntries(data.stock.map(s => [s.id, s.on_hand]))
+  const have = data.stock.filter(s => s.on_hand > 0)
+
+  async function submit(e) {
+    e.preventDefault()
+    setBusy(true); setError(''); setMsg('')
+    try {
+      await act(data, 'return', { to, note: reason, lines: lines.map(l => ({ stock_item_id: l.stock_item_id, qty: Number(l.qty) })) })
+      setMsg(`Returned to ${data.return_to.find(d => d.id === to)?.name}. It comes off your stock now; theirs goes up when they confirm.`)
+      setLines([]); setReason('')
+      onDone()
+    } catch (err) { setError(err.message) } finally { setBusy(false) }
+  }
+
+  return (
+    <form onSubmit={submit} className="card space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 className="text-lg font-black">Return to</h2>
+        <select className="input w-auto py-2 text-base" value={to} onChange={e => setTo(e.target.value)}>
+          {data.return_to.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
+        </select>
+      </div>
+      <p className="text-sm text-gray-600">Use this to send stock back (wrong item, too much, spoilt on arrival). You can only return what you have.</p>
+      <ItemLines items={have} lines={lines} setLines={setLines} onHand={onHand} />
+      <input className="input" placeholder="Reason (required)" value={reason} onChange={e => setReason(e.target.value)} />
+      {msg && <p className="text-sm font-semibold text-green-700">{msg}</p>}
+      <ErrorText>{error}</ErrorText>
+      <button className="btn-primary w-full" disabled={busy || !to || !reason.trim() || !lines.some(l => Number(l.qty) > 0)}>{busy ? 'Returning…' : 'Return stock'}</button>
+    </form>
   )
 }
 

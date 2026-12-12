@@ -304,7 +304,7 @@ async function stockReport({ locations, branchId, startTs, endTs }) {
     fetchAll(() => db.from('inv_balances').select('stock_item_id, on_hand').in('location_id', branchLocs).order('stock_item_id')),
     fetchAll(() => {
       let q = db.from('inv_dispatches')
-        .select('id, from_location, to_location, status, sent_at, received_at, sent_by, received_by, inv_dispatch_lines(stock_item_id, qty_sent, qty_received)')
+        .select('*, inv_dispatch_lines(stock_item_id, qty_sent, qty_received)')
         .gte('sent_at', startTs).lt('sent_at', endTs).order('sent_at')
       if (branchId) q = q.in('to_location', branchLocs)
       return q
@@ -332,7 +332,8 @@ async function stockReport({ locations, branchId, startTs, endTs }) {
   const branchSet = new Set(branchLocs)
   const senders = {}
   const shortList = []
-  for (const d of dispatches) {
+  const deliveriesOnly = dispatches.filter(d => d.kind !== 'return')   // returns go back up the chain; they are not deliveries
+  for (const d of deliveriesOnly) {
     const toBranch = branchSet.has(d.to_location)
     const s = senders[`${d.from_location}>${d.to_location}`] ||= { from: locName[d.from_location] || '—', to: locName[d.to_location] || '—', deliveries: 0, waiting: 0, short: 0, lines: {} }
     s.deliveries += 1
@@ -367,7 +368,7 @@ async function stockReport({ locations, branchId, startTs, endTs }) {
   const staffIds = shortList.flatMap(d => [d.sent_by, d.received_by])
   return {
     items,
-    deliveries: dispatches.length,
+    deliveries: deliveriesOnly.length,
     senders: Object.values(senders).map(s => ({
       ...s, lines: Object.values(s.lines).map(l => ({ ...l, sent: q2(l.sent), received: q2(l.received), pending: q2(l.pending) })).sort((a, b) => a.name.localeCompare(b.name)),
     })).sort((a, b) => a.from.localeCompare(b.from) || a.to.localeCompare(b.to)),
