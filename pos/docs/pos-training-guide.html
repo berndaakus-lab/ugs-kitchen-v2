@@ -245,6 +245,7 @@ code,.k{background:var(--muted);border-radius:6px;padding:1px 7px;font-size:.92e
 <tr><td>Overview</td><td>Total vs previous period, orders, average order, charts over time, by branch, by hour (plan cooking and staff), payment split.</td></tr>
 <tr><td>Dishes</td><td>Best and slow sellers, dishes that <b>did not sell at all</b>, sales by category.</td></tr>
 <tr><td>Stock</td><td>Per item: sent, received, sold, wasted, count differences, left. Short and unconfirmed deliveries.</td></tr>
+<tr><td>Waste &amp; losses</td><td>Every waste entry, spoilt return and return to a supplier, at <b>every place</b> (warehouse, kitchens, branches): when, where, item, quantity, type, who and why, with the value lost (needs See costs). Branch managers only see their own branch.</td></tr>
 <tr><td>Cash &amp; payments</td><td>Cash / MoMo / card totals; every cashier shift with float, expected, counted, difference.</td></tr>
 <tr><td>Staff</td><td>Sales per cashier, tickets per server, every void with approver and reason.</td></tr>
 </table>
@@ -270,7 +271,7 @@ code,.k{background:var(--muted);border-radius:6px;padding:1px 7px;font-size:.92e
 <tr><td>Make food</td><td>(Kitchens) Choose a recipe and number of batches. Ingredients come off stock, the food made goes on, and its cost is recalculated.</td></tr>
 <tr><td>Send</td><td>Send stock onward. Stock leaves the sender <b>immediately</b> and arrives when the receiver confirms.</td></tr>
 <tr><td>Return</td><td>Send stock <b>back</b> to the place that supplies you, as <b>Good stock</b> (added back) or <b>Spoilt / waste</b> (recorded, not added). Needs a <b>reason</b>. See "Returning stock" below.</td></tr>
-<tr><td>Purchases</td><td>(Warehouse) Record what you bought: supplier, quantity, price per unit. Stock goes up and the item's cost becomes the average.</td></tr>
+<tr><td>Purchases</td><td>(Warehouse) <b>Record a purchase</b>: supplier, quantity, price per unit. Stock goes up and the item's cost becomes the average. Or <b>Return to supplier</b> for bad or wrong goods (see below).</td></tr>
 <tr><td>Stock</td><td>What is there now, counts, waste and corrections.</td></tr>
 </table>
 <p>Sending is only allowed along set routes: warehouse → central kitchen or satellites; central kitchen → satellites; a satellite → its own branches. A missing item can be added on the spot with <b>Add a new item</b>.</p>
@@ -297,6 +298,25 @@ code,.k{background:var(--muted);border-radius:6px;padding:1px 7px;font-size:.92e
 <li>The other side sees it under <b>Incoming</b> with a purple <b>RETURN</b> tag, the type and your reason. They count what really arrived and tap <b>Confirm</b>; they can change the number if less arrived (flagged short). A good return then goes onto their stock; a spoilt one does not.</li>
 </ol>
 <div class="box tip"><b>Not sure which type?</b>Ask: "Can the kitchen use this again?" Yes = Good stock. No = Spoilt / waste. History shows the movements as "Returned to kitchen", "Returned as spoilt" and "Return received".</div>
+
+<h3 id="spoil">When goods spoil at the warehouse or a kitchen</h3>
+<p>The warehouse is the top of the chain, so spoilt stock is <b>written off</b> there:</p>
+<ol class="steps">
+<li>Open <b>Warehouse &amp; kitchens → Stock</b> and find the item.</li>
+<li>Tap the waste button on its row and choose <b>Waste / spoilt</b>.</li>
+<li>Enter how many were wasted and a <b>reason</b> (required). It comes off the stock straight away.</li>
+</ol>
+<p>Waste needs the "record waste and corrections" permission. Every entry shows in <b>Reports → Waste &amp; losses</b>.</p>
+
+<h3 id="supplierreturn">Returning goods to a supplier</h3>
+<p>If goods were bad or wrong when they arrived and go <b>back to the supplier</b> (for a refund or replacement):</p>
+<ol class="steps">
+<li>Open <b>Warehouse → Purchases</b> and tap <b>Return to supplier</b>.</li>
+<li>Choose the <b>supplier</b>, then the items and quantities. You can only return what you have.</li>
+<li>Type the <b>reason</b> (required). Optionally enter the <b>credit or refund</b> the supplier owes you.</li>
+<li>Tap <b>Return to supplier</b>. The goods come off the warehouse stock now. The list below the form shows recent returns with who did them.</li>
+</ol>
+<div class="box tip"><b>Supplier credit</b>The system only <b>records</b> the credit amount. Collecting the refund from the supplier happens outside the POS.</div>
 
 <h2 id="setup">16. Items, dishes and recipes (setup)</h2>
 <div class="box warn"><b>Be careful here</b>These pages change how stock is counted. Make changes slowly and tell your manager.</div>
@@ -336,7 +356,7 @@ code,.k{background:var(--muted);border-radius:6px;padding:1px 7px;font-size:.92e
 <tr><td>Server</td><td>Sign in. Open Serve. Check scanner works.</td><td>Check the tickets you kept against "What I served today". Log out.</td></tr>
 <tr><td>Branch manager</td><td>Start page: confirm deliveries, check low stock, check online orders.</td><td>Check cashiers' variances, do the closing stock count, review voids, glance at Today totals.</td></tr>
 <tr><td>Kitchen head</td><td>Confirm incoming, check recipes needed.</td><td>Record Make food, Send to branches, count stock.</td></tr>
-<tr><td>Owner</td><td>Bell and low-stock list.</td><td>Reports: Overview, Cash, Staff (voids), Food cost weekly.</td></tr>
+<tr><td>Owner</td><td>Bell and low-stock list.</td><td>Reports: Overview, Cash, Staff (voids), Waste &amp; losses, Food cost weekly.</td></tr>
 </table>
 
 <h2 id="faq">20. Problems and fixes</h2>
