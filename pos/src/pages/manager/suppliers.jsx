@@ -31,10 +31,10 @@ export default function Suppliers() {
   const archivedCount = (list || []).filter(s => !s.is_active).length
   return (
     <Layout me={me}>
-      <div className="mx-auto max-w-3xl space-y-4 p-3 md:p-4">
+      <div className="mx-auto max-w-5xl space-y-5 p-4 md:p-6">
         <div className="flex flex-wrap items-center gap-2">
           <div>
-            <h1 className="text-2xl font-black">Suppliers</h1>
+            <h1 className="page-title">Suppliers</h1>
             <p className="text-sm text-gray-600">Who the warehouse buys from. Pick them when recording a purchase.</p>
           </div>
           <button className="btn-primary ml-auto px-3 py-2 text-sm" onClick={() => setEditing({})}><Plus size={16} /> New supplier</button>
@@ -45,9 +45,9 @@ export default function Suppliers() {
         {archivedCount > 0 && (
           <label className="flex items-center gap-2 text-sm text-gray-600"><input type="checkbox" checked={archived} onChange={e => setArchived(e.target.checked)} /> Show archived ({archivedCount})</label>
         )}
-        <div className="card divide-y p-0">
+        <div className="card divide-y divide-brand-muted/70 overflow-hidden p-0">
           {shown.map(s => (
-            <div key={s.id} className="flex items-center gap-3 p-3">
+            <div key={s.id} className="flex items-center gap-3 p-3 hover:bg-brand-cream/60 md:px-4">
               <div className="min-w-0 flex-1">
                 <b>{s.name}</b>{!s.is_active && <span className="ml-1 text-xs font-bold text-red-600">archived</span>}
                 <div className="text-sm text-gray-500">{s.phone || 'no phone'}</div>

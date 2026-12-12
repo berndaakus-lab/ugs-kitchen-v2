@@ -5,6 +5,7 @@ import { ChefHat, PackageCheck, Plus, Send, ShoppingCart, Trash2 } from 'lucide-
 import ItemModal from '@/components/ItemModal'
 import Layout, { ErrorText, Modal } from '@/components/Layout'
 import { api, can, dateTime, ghs, time, useMe } from '@/lib/client'
+import Loader from '@/components/Loader'
 
 // Permissions that open this page (warehouse and kitchen work).
 const ROLES = ['stock_send', 'stock_receive', 'stock_count', 'production', 'purchases', 'activity']
@@ -90,7 +91,7 @@ export default function Store() {
           )}
         </div>
         <ErrorText>{error || data?.error}</ErrorText>
-        {!data && !error && <div className="card text-gray-400">Loading…</div>}
+        {!data && !error && <div className="card"><Loader /></div>}
         {loc && (
           <>
             <div className="no-scrollbar flex gap-1 overflow-x-auto">
@@ -218,7 +219,7 @@ function Produce({ data, onDone }) {
     } catch (err) { setError(err.message) } finally { setBusy(false) }
   }
 
-  if (!recipes) return <div className="card text-gray-400">{error || 'Loading recipes…'}</div>
+  if (!recipes) return <div className="card text-gray-400">{error || <Loader label="Loading recipes…" />}</div>
   if (!recipes.length) return <div className="card text-gray-500">No recipes for a {data.location.kind_label.toLowerCase()} yet. <Link href="/manager/recipes" className="font-bold text-brand-orange">Add recipes →</Link></div>
   return (
     <form onSubmit={save} className="card space-y-3">

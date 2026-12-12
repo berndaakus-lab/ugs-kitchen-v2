@@ -23,17 +23,17 @@ export default function Recipes() {
 
   return (
     <Layout me={me}>
-      <div className="mx-auto max-w-4xl space-y-4 p-3 md:p-4">
+      <div className="mx-auto max-w-5xl space-y-5 p-4 md:p-6">
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-black">Recipes</h1>
+          <h1 className="page-title">Recipes</h1>
           {data?.can_edit && <button className="btn-primary ml-auto px-3 py-2 text-sm" onClick={() => setEditing({})}><Plus size={16} /> New recipe</button>}
         </div>
         <p className="text-sm text-gray-600">When a kitchen records a batch, its ingredients come off that kitchen's stock and the food made goes on.</p>
         <ErrorText>{error}</ErrorText>
         {data?.recipes.length > 6 && <input className="input" placeholder="Search recipes" value={q} onChange={e => setQ(e.target.value)} />}
-        <div className="space-y-2">
+        <div className="grid gap-3 lg:grid-cols-2">
           {shown.map(r => (
-            <div key={r.id} className="card space-y-1">
+            <div key={r.id} className="card space-y-1 transition hover:shadow-md">
               <div className="flex flex-wrap items-center gap-2">
                 <b className="text-lg">{byId[r.output_item]?.name}</b>
                 <span className="text-sm text-gray-500">1 batch = {fmt(r.yield_qty)} {byId[r.output_item]?.unit} · {KITCHEN[r.kitchen_kind]}</span>

@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { Link2, Plus, Search, Trash2, Wand2, X } from 'lucide-react'
 import Layout, { ErrorText, Modal } from '@/components/Layout'
 import { api, ghs, useMe } from '@/lib/client'
+import Loader from '@/components/Loader'
 
 const ROLES = ['stock_setup']   // permissions that open this page
 
@@ -48,17 +49,17 @@ export default function StockSetup() {
 
   return (
     <Layout me={me}>
-      <div className="mx-auto max-w-4xl space-y-4 p-3 md:p-4">
+      <div className="mx-auto max-w-5xl space-y-5 p-4 md:p-6">
         <div className="flex flex-wrap items-center gap-2">
           <div>
-            <h1 className="text-2xl font-black">Dish ingredients</h1>
+            <h1 className="page-title">Dish ingredients</h1>
             <p className="text-sm text-gray-600">What one plate of each dish uses. This sets how many are left and when a dish is sold out.</p>
           </div>
           <Link href="/stock" className="btn-ghost ml-auto px-3 py-2 text-sm">Branch stock →</Link>
         </div>
         {msg && <div className="rounded-xl bg-green-50 p-2 text-sm font-semibold text-green-800">{msg}</div>}
         <ErrorText>{error}</ErrorText>
-        {!data ? <div className="card text-gray-400">Loading…</div> : (
+        {!data ? <div className="card"><Loader label="Loading stock…" /></div> : (
           <>
             {/* Stock items now have their own page (Items & recipes → Stock items) */}
             <div className="card flex flex-wrap items-center gap-2 text-sm">
@@ -86,7 +87,7 @@ export default function StockSetup() {
                 )}
               </div>
               {q && <p className="text-xs text-gray-500">{shown.length} of {data.dishes.length} dishes</p>}
-              <div className="divide-y text-sm">
+              <div className="divide-y divide-brand-muted/70 text-sm">
                 {q && !shown.length && <div className="py-3 text-gray-400">No dish matches “{q}”.</div>}
                 {shown.map(d => (
                   <div key={d.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">

@@ -22,7 +22,7 @@ export function Card({ title, right, children, className = '' }) {
     <section className={`card break-inside-avoid ${className}`}>
       {(title || right) && (
         <div className="mb-3 flex flex-wrap items-center gap-2">
-          {title && <h2 className="font-black">{title}</h2>}
+          {title && <h2 className="text-[15px] font-black">{title}</h2>}
           {right && <div className="ml-auto">{right}</div>}
         </div>
       )}
@@ -33,9 +33,9 @@ export function Card({ title, right, children, className = '' }) {
 
 function Kpi({ label, value, note, tone = 'bg-white', dark }) {
   return (
-    <div className={`rounded-2xl p-3 shadow-sm ${tone}`}>
-      <div className={`text-xs font-semibold uppercase ${dark ? 'text-white/70' : 'text-gray-500'}`}>{label}</div>
-      <div className="text-lg font-black sm:text-2xl">{value}</div>
+    <div className={`rounded-2xl border border-brand-muted p-4 shadow-sm ${tone}`}>
+      <div className={`text-xs font-bold uppercase tracking-wide ${dark ? 'text-white/70' : 'text-gray-500'}`}>{label}</div>
+      <div className="mt-0.5 text-xl font-black tracking-tight sm:text-3xl">{value}</div>
       {note && <div className={`text-xs ${dark ? 'text-white/80' : 'text-gray-500'}`}>{note}</div>}
     </div>
   )
@@ -45,7 +45,7 @@ function Chips({ value, onChange, options }) {
   return (
     <div className="flex gap-1 print:hidden">
       {options.map(([k, label]) => (
-        <button key={k} onClick={() => onChange(k)} className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${value === k ? 'bg-brand-dark text-white' : 'bg-brand-muted'}`}>{label}</button>
+        <button key={k} onClick={() => onChange(k)} className={`rounded-full px-3 py-1 text-xs font-bold transition ${value === k ? 'bg-brand-dark text-white' : 'bg-brand-muted hover:bg-brand-muted/70'}`}>{label}</button>
       ))}
     </div>
   )
@@ -154,12 +154,12 @@ function Table({ head, rows, empty = 'Nothing in this period.', right = [] }) {
   return (
     <div className="-mx-4 overflow-x-auto px-4">
       <table className="w-full text-sm">
-        <thead className="text-left text-xs uppercase text-gray-500">
+        <thead className="text-left text-xs uppercase tracking-wide text-gray-500">
           <tr>{head.map((h, i) => <th key={h} className={`whitespace-nowrap p-1.5 ${right.includes(i) ? 'text-right' : ''}`}>{h}</th>)}</tr>
         </thead>
-        <tbody className="divide-y">
+        <tbody className="divide-y divide-brand-muted/70">
           {rows.map((cells, r) => (
-            <tr key={r} className="break-inside-avoid">
+            <tr key={r} className="break-inside-avoid hover:bg-brand-cream/60">
               {cells.map((c, i) => <td key={i} className={`p-1.5 ${right.includes(i) ? 'whitespace-nowrap text-right' : ''} ${i === 0 ? 'font-semibold' : ''}`}>{c}</td>)}
             </tr>
           ))}

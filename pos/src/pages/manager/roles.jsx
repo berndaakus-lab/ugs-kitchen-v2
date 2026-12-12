@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { Lock, Plus, Trash2 } from 'lucide-react'
-import Layout, { Modal, ErrorText } from '@/components/Layout'
+import Layout, { Modal, ErrorText, Stat } from '@/components/Layout'
 import { api, useMe } from '@/lib/client'
 
 const ROLES = ['roles_manage']   // permissions that open this page
@@ -21,9 +21,9 @@ export default function RolesPage() {
 
   return (
     <Layout me={me}>
-      <div className="mx-auto max-w-4xl space-y-4 p-4">
+      <div className="mx-auto max-w-6xl space-y-5 p-4 md:p-6">
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-2xl font-black">Roles</h1>
+          <h1 className="page-title">Roles</h1>
           <Link href="/manager/staff" className="btn-ghost px-3 py-2 text-sm">Staff</Link>
           <button className="btn-primary ml-auto px-3 py-2 text-sm" onClick={() => setEditing({})}><Plus size={16} /> New role</button>
         </div>
@@ -31,13 +31,22 @@ export default function RolesPage() {
           Changes apply straight away, on the POS and the website. A person with several roles can do everything any of their roles allows.
         </p>
         <ErrorText>{error}</ErrorText>
-        <div className="space-y-3">
+        {data && (
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            <Stat label="Roles" value={data.roles.length} tone="border-0 bg-gradient-to-br from-brand-dark to-[#3a2412] text-white [&_div]:text-white" />
+            <Stat label="People with a role" value={data.roles.reduce((t, r) => t + (r.holders || 0), 0)} />
+            <Stat label="Run on shift" value={data.roles.filter(r => r.runs_shift).length} />
+            <Stat label="Locked" value={data.roles.filter(r => r.is_system).length} />
+          </div>
+        )}
+        <div className="grid gap-4 lg:grid-cols-2">
           {(data?.roles || []).map(r => (
-            <div key={r.key} className="card space-y-2">
+            <div key={r.key} className="card space-y-3 transition hover:shadow-md">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-lg font-black">{r.name}</h2>
+                <span className="rounded-full bg-brand-cream px-2 py-0.5 text-xs font-bold text-brand-brown">{r.holders} {r.holders === 1 ? 'person' : 'people'}</span>
                 {r.is_system && <span className="flex items-center gap-1 text-xs text-gray-500"><Lock size={12} /> locked</span>}
-                <span className="text-sm text-gray-500">{scopeLabel[r.scope]} · {r.runs_shift ? 'runs on shift' : 'no shift'} · {r.holders} {r.holders === 1 ? 'person' : 'people'}</span>
+                <span className="text-sm text-gray-500">{scopeLabel[r.scope]} · {r.runs_shift ? 'runs on shift' : 'no shift'}</span>
                 {!r.is_system && <button className="ml-auto text-sm font-semibold text-brand-brown" onClick={() => setEditing(r)}>Edit</button>}
               </div>
               <div className="flex flex-wrap gap-1">

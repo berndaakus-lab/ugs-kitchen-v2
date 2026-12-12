@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Download, Search } from 'lucide-react'
 import Layout, { ErrorText, Stat } from '@/components/Layout'
 import { api, can, ghs, dateTime, useMe } from '@/lib/client'
+import Loader from '@/components/Loader'
 
 const ROLES = ['customers']   // permissions that open this page
 
@@ -54,9 +55,9 @@ export default function Customers() {
 
   return (
     <Layout me={me}>
-      <div className="mx-auto max-w-4xl space-y-4 p-3 md:p-4">
+      <div className="mx-auto max-w-5xl space-y-5 p-4 md:p-6">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-black">Customers</h1>
+          <h1 className="page-title">Customers</h1>
           {can(me?.user, 'export') && <button className="btn-ghost ml-auto px-3 py-2 text-sm" onClick={exportOptedIn}>
             <Download size={16} /> Export promo list (CSV)
           </button>}
@@ -65,9 +66,11 @@ export default function Customers() {
           Walk-in customers who gave their number at the till. Only customers who agreed to offers may be sent promo SMS.
         </p>
 
-        <div className="grid grid-cols-2 gap-2">
-          <Stat label="Shown" value={rows?.length ?? '—'} tone="bg-white" />
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          <Stat label="Shown" value={rows?.length ?? '—'} tone="border-0 bg-gradient-to-br from-brand-dark to-[#3a2412] text-white [&_div]:text-white" />
           <Stat label="Agreed to offers" value={opted} tone="bg-white" />
+          <Stat label="No offers" value={rows ? rows.length - opted : '—'} tone="bg-white" />
+          <Stat label="Spent (shown)" value={rows ? ghs(rows.reduce((t, c) => t + Number(c.spent || 0), 0)) : '—'} tone="bg-white" />
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -82,9 +85,10 @@ export default function Customers() {
         </div>
         <ErrorText>{error}</ErrorText>
 
-        <div className="card divide-y p-0">
+        <div className="card divide-y divide-brand-muted/70 overflow-hidden p-0">
           {rows?.map(c => (
-            <div key={c.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 p-3 text-sm">
+            <div key={c.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 p-3 text-sm hover:bg-brand-cream/60 md:px-4">
+              <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-muted text-sm font-black text-brand-brown">{(c.name || '#').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase()}</div>
               <div className="min-w-0 flex-1">
                 <div className="truncate font-bold">{c.name || 'No name'}</div>
                 <div className="text-gray-500">{c.phone}</div>
@@ -102,7 +106,7 @@ export default function Customers() {
             </div>
           ))}
           {rows && !rows.length && <div className="p-6 text-center text-gray-400">No customers yet.</div>}
-          {!rows && <div className="p-6 text-center text-gray-400">Loading…</div>}
+          {!rows && <Loader label="Loading customers…" />}
         </div>
       </div>
     </Layout>
