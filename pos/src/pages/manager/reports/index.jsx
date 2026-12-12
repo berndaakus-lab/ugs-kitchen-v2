@@ -92,10 +92,10 @@ export default function Reports() {
 
   return (
     <Layout me={me}>
-      <div className="mx-auto max-w-6xl space-y-4 p-4">
+      <div className="mx-auto max-w-6xl space-y-5 p-4 md:p-6">
         <div className="flex flex-wrap items-center gap-2">
           <div className="min-w-0">
-            <h1 className="text-2xl font-black">Reports</h1>
+            <h1 className="page-title">Reports</h1>
             {report && <p className="text-sm text-gray-500">{filterSummary(report)}</p>}
           </div>
           <div className="ml-auto flex gap-2">
@@ -122,7 +122,7 @@ export default function Reports() {
                 <button
                   key={k}
                   onClick={() => set(k === 'custom' && !f.from ? { period: k, from: presetRange(f.period)[0], to: presetRange(f.period)[1] } : { period: k })}
-                  className={`whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-bold ${f.period === k ? 'bg-brand-orange text-white' : 'bg-brand-muted'}`}
+                  className={`chip whitespace-nowrap py-1.5 ${f.period === k ? 'bg-brand-orange text-white shadow' : 'bg-brand-muted hover:bg-brand-muted/70'}`}
                 >
                   {label}
                 </button>
@@ -163,7 +163,7 @@ export default function Reports() {
         <div className="no-scrollbar -mx-4 flex gap-1 overflow-x-auto px-4">
           {TABS.map(([k, label]) => (
             <button key={k} onClick={() => pickTab(k)}
-              className={`whitespace-nowrap rounded-xl px-4 py-2 text-sm font-bold ${tab === k ? 'bg-brand-dark text-white' : 'bg-white shadow-sm'}`}>
+              className={`whitespace-nowrap rounded-xl px-4 py-2 text-sm font-bold transition ${tab === k ? 'bg-brand-dark text-white shadow' : 'border border-brand-muted bg-white hover:bg-brand-muted'}`}>
               {label}
             </button>
           ))}
