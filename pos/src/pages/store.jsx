@@ -107,7 +107,7 @@ export default function Store() {
             {tab === 'produce' && <Produce data={data} onDone={reload} />}
             {tab === 'send' && <SendForm data={data} me={me} onDone={reload} />}
             {tab === 'return' && <ReturnForm data={data} onDone={reload} />}
-            {tab === 'purchase' && <Purchase data={data} me={me} onDone={reload} />}
+            {tab === 'purchase' && <PurchaseOrReturn data={data} me={me} onDone={reload} />}
             {tab === 'stock' && <StockList data={data} me={me} onDone={reload} />}
           </>
         )}
@@ -423,6 +423,81 @@ function ReturnForm({ data, onDone }) {
       <ErrorText>{error}</ErrorText>
       <button className="btn-primary w-full" disabled={busy || !to || !reason.trim() || !lines.some(l => Number(l.qty) > 0)}>{busy ? 'Returning…' : 'Return stock'}</button>
     </form>
+  )
+}
+
+// Purchases tab: buy goods in, or send bad goods back to a supplier.
+function PurchaseOrReturn({ data, me, onDone }) {
+  const [mode, setMode] = useState('buy')
+  return (
+    <div className="space-y-3">
+      <div className="flex gap-1">
+        {[['buy', 'Record a purchase'], ['back', 'Return to supplier']].map(([k, l]) => (
+          <button key={k} onClick={() => setMode(k)} className={`chip ${mode === k ? 'bg-brand-dark text-white' : 'bg-brand-muted hover:bg-brand-muted/70'}`}>{l}</button>
+        ))}
+      </div>
+      {mode === 'buy' ? <Purchase data={data} me={me} onDone={onDone} /> : <SupplierReturn data={data} onDone={onDone} />}
+    </div>
+  )
+}
+
+// Goods that were bad or wrong go back to the supplier. They leave the
+// warehouse stock now and are recorded with the reason and any credit owed.
+function SupplierReturn({ data, onDone }) {
+  const [suppliers, setSuppliers] = useState([])
+  const [supplier, setSupplier] = useState('')
+  const [lines, setLines] = useState([])
+  const [reason, setReason] = useState('')
+  const [credit, setCredit] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState('')
+  const [error, setError] = useState('')
+  useEffect(() => { api('manager/suppliers').then(r => setSuppliers(r.suppliers.filter(s => s.is_active))).catch(e => setError(e.message)) }, [])
+  const have = data.stock.filter(s => s.on_hand > 0)
+  const onHand = Object.fromEntries(data.stock.map(s => [s.id, s.on_hand]))
+
+  async function save(e) {
+    e.preventDefault()
+    setBusy(true); setError(''); setMsg('')
+    try {
+      await act(data, 'supplier_return', { supplier_id: supplier, note: reason, credit: Number(credit) || 0, lines: lines.map(l => ({ stock_item_id: l.stock_item_id, qty: Number(l.qty) })) })
+      setMsg('Return recorded. The goods came off the warehouse stock.')
+      setLines([]); setReason(''); setCredit('')
+      onDone()
+    } catch (err) { setError(err.message) } finally { setBusy(false) }
+  }
+
+  return (
+    <>
+      <form onSubmit={save} className="card space-y-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="text-lg font-black">Return goods to a supplier</h2>
+          <select className="input w-auto py-2 text-base" value={supplier} onChange={e => setSupplier(e.target.value)}>
+            <option value="">Choose the supplier</option>
+            {suppliers.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+          </select>
+        </div>
+        <p className="text-sm text-gray-600">Use this when goods were bad or wrong and go back to the supplier. They come off your stock now. You can only return what you have.</p>
+        <ItemLines items={have} lines={lines} setLines={setLines} onHand={onHand} />
+        <input className="input" placeholder="Reason (required), e.g. spoilt on delivery" value={reason} onChange={e => setReason(e.target.value)} />
+        <input className="input" type="number" min="0" step="any" inputMode="decimal" placeholder="Credit or refund the supplier owes (GH₵, optional)" value={credit} onChange={e => setCredit(e.target.value)} />
+        {msg && <p className="text-sm font-semibold text-green-700">{msg}</p>}
+        <ErrorText>{error}</ErrorText>
+        <button className="btn-primary w-full" disabled={busy || !supplier || !reason.trim() || !lines.some(l => Number(l.qty) > 0)}>{busy ? 'Saving…' : 'Return to supplier'}</button>
+      </form>
+      {data.supplier_returns?.length > 0 && (
+        <div className="card space-y-2">
+          <h2 className="text-lg font-black">Returned to suppliers</h2>
+          {data.supplier_returns.map(r => (
+            <div key={r.id} className="border-b border-brand-muted/70 pb-2 text-sm last:border-0">
+              <b>{r.supplier}</b> · {dateTime(r.at)} · {r.by}{r.credit > 0 && <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800">credit {ghs(r.credit)}</span>}
+              <div className="text-gray-600">{r.lines.map(l => `${fmt(l.qty)} ${l.unit || ''} ${l.name}`).join(' · ')}</div>
+              <div className="text-xs text-gray-500">Reason: {r.reason}</div>
+            </div>
+          ))}
+        </div>
+      )}
+    </>
   )
 }
 

@@ -223,7 +223,9 @@ export async function buildReport(user, f) {
   // ── Stock at the branches, and what the warehouse / kitchens sent ──
   const stock = await stockReport({ locations, branchId, startTs, endTs })
 
-  const names = await staffNames([...staffInData, ...voided.map(v => v.voided_by_id), ...stock.staffIds])
+  const losses = await lossesReport({ locations, branchId, startTs, endTs, showCost })
+
+  const names = await staffNames([...staffInData, ...voided.map(v => v.voided_by_id), ...stock.staffIds, ...losses.staffIds])
   const nameOf = id => (id ? names[id] || 'Unknown' : '—')
 
   const prevTotal = prevRows ? round(prevRows.reduce((t, s) => t + Number(s.total), 0)) : null
@@ -234,6 +236,13 @@ export async function buildReport(user, f) {
     can_export: can(user, 'export'),
     branches: branches.filter(b => b.is_active !== false).map(b => ({ id: b.id, name: b.name })),
     branch_name: branchId ? branchName[branchId] || '' : 'All branches',
+    losses: {
+      can_cost: showCost,
+      total_value: losses.total_value,
+      by_place: losses.by_place,
+      by_kind: losses.by_kind,
+      rows: losses.rows.map(r => ({ ...r, by: r.staff_id ? nameOf(r.staff_id) : '—' })),
+    },
     staff_options: [...staffInData].map(id => ({ id, name: nameOf(id) })).sort((a, b) => a.name.localeCompare(b.name)),
     kpis: {
       total: sum(counted), count: counted.length,
@@ -284,6 +293,42 @@ export async function buildReport(user, f) {
       cashier: s.cashier_id ? nameOf(s.cashier_id) : '',
       items: s.items.map(i => `${i.quantity}× ${i.name}`).join(', '),
     })),
+  }
+}
+
+// Waste and losses over the period, at every place: waste recorded on the
+// Stock tabs, spoilt returns, and goods returned to suppliers. Branch people
+// only ever see their own branch (branchId is set for them).
+const LOSS_KINDS = { waste: 'Waste', return_waste: 'Spoilt return', supplier_return: 'Returned to supplier' }
+async function lossesReport({ locations, branchId, startTs, endTs, showCost }) {
+  const empty = { rows: [], by_place: [], by_kind: [], total_value: 0, staffIds: [] }
+  if (!locations.length) return empty
+  const places = locations.filter(l => !branchId || (l.kind === 'branch' && l.branch_id === branchId))
+  if (!places.length) return empty
+  const placeOf = Object.fromEntries(places.map(l => [l.id, l.name]))
+  const [moves, items] = await Promise.all([
+    fetchAll(() => db.from('inv_movements').select('id, at, location_id, stock_item_id, qty, kind, staff_id, note')
+      .in('kind', Object.keys(LOSS_KINDS)).in('location_id', places.map(l => l.id)).gte('at', startTs).lt('at', endTs).order('id')),
+    db.from('inv_stock_items').select('id, name, unit, unit_cost').then(r => (r.error ? [] : r.data)),
+  ])
+  const item = Object.fromEntries(items.map(i => [i.id, i]))
+  const rows = moves.map(m => {
+    const q = Math.abs(Number(m.qty)), it = item[m.stock_item_id] || {}
+    return {
+      at: m.at, place: placeOf[m.location_id] || '—', item: it.name || 'Unknown', unit: it.unit || '', qty: q,
+      kind: LOSS_KINDS[m.kind], reason: m.note || '', staff_id: m.staff_id,
+      value: showCost ? round(q * Number(it.unit_cost || 0)) : undefined,
+    }
+  }).sort((a, b) => b.at.localeCompare(a.at))
+  const group = key => Object.values(rows.reduce((o, r) => {
+    const g = o[r[key]] ||= { name: r[key], count: 0, value: 0 }
+    g.count += 1; g.value += r.value || 0
+    return o
+  }, {})).map(g => ({ ...g, value: round(g.value) })).sort((a, b) => b.value - a.value || b.count - a.count)
+  return {
+    rows, by_place: group('place'), by_kind: group('kind'),
+    total_value: showCost ? round(rows.reduce((t, r) => t + r.value, 0)) : null,
+    staffIds: [...new Set(rows.map(r => r.staff_id).filter(Boolean))],
   }
 }
 

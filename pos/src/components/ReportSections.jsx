@@ -259,6 +259,40 @@ export function Stock({ r }) {
   )
 }
 
+export function Losses({ r }) {
+  const l = r.losses
+  const spoilt = l.rows.filter(x => x.kind === 'Spoilt return').length
+  const back = l.rows.filter(x => x.kind === 'Returned to supplier').length
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+        <Kpi label="Entries" value={l.rows.length} note="waste and returns" dark tone="bg-brand-dark text-white" />
+        <Kpi label="Value lost" value={l.total_value == null ? '—' : ghs(l.total_value)} note={l.can_cost ? 'at item cost' : 'needs See costs'} />
+        <Kpi label="Spoilt returns" value={spoilt} />
+        <Kpi label="Returned to suppliers" value={back} />
+      </div>
+      <div className="grid gap-4 md:grid-cols-2">
+        <Card title="By place">
+          <Table head={['Place', 'Entries', 'Value']} right={[1, 2]} empty="No waste or returns in this period."
+            rows={l.by_place.map(p => [p.name, p.count, l.can_cost ? ghs(p.value) : '—'])} />
+        </Card>
+        <Card title="By type">
+          <Table head={['Type', 'Entries', 'Value']} right={[1, 2]} empty="Nothing recorded."
+            rows={l.by_kind.map(p => [p.name, p.count, l.can_cost ? ghs(p.value) : '—'])} />
+        </Card>
+      </div>
+      <Card title="Every entry">
+        <Table
+          head={['When', 'Place', 'Item', 'Qty', 'Type', 'By', 'Reason']}
+          right={[3]}
+          empty="No waste or returns in this period."
+          rows={l.rows.map(x => [dateTime(x.at), x.place, x.item, `${qty(x.qty)} ${x.unit}`, x.kind, x.by, x.reason || '—'])}
+        />
+      </Card>
+    </div>
+  )
+}
+
 export function Cash({ r }) {
   const c = r.cash
   return (
@@ -332,6 +366,7 @@ export const TABS = [
   ['overview', 'Overview', Overview],
   ['dishes', 'Dishes', Dishes],
   ['stock', 'Stock', Stock],
+  ['losses', 'Waste & losses', Losses],
   ['cash', 'Cash & payments', Cash],
   ['staff', 'Staff', Staff],
 ]

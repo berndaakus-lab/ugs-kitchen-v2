@@ -6,6 +6,7 @@ import { sendPendingAlerts } from '@/lib/alerts'
 // POST { location?, action, … } — everything done at the warehouse or a kitchen.
 //   send     { to, lines: [{stock_item_id, qty}], note? }        Send food / ingredients
 //   return   { to, lines: [{stock_item_id, qty}], note (reason, required), type: good|spoilt }  Send stock back to its supplier
+//   supplier_return { supplier_id, lines: [{stock_item_id, qty}], note (reason, required), credit? }  (warehouse) Goods back to a supplier
 //   receive  { dispatch_id, lines: [{line_id, qty_received}] }    Confirm a delivery
 //   produce  { recipe_id, batches, note? }                         Record food made
 //   count    { lines: [{stock_item_id, counted}], note? }          Count what's there
@@ -19,6 +20,7 @@ const RULES = {
   count:    { perm: 'stock_count',   shift: true },
   adjust:   { perm: 'stock_adjust',  shift: false },
   purchase: { perm: 'purchases',     shift: true },
+  supplier_return: { perm: 'purchases', shift: true },
 }
 
 export default withAuth(async (req, res) => {
@@ -55,6 +57,10 @@ export default withAuth(async (req, res) => {
     if (!note) return res.status(400).json({ message: 'Give a reason.' })
     await rpc('inv_adjust_at', { p_location: loc.id, p_item: b.stock_item_id, p_qty: qty, p_kind: b.kind === 'manual' ? 'manual' : 'waste', p_staff: sid, p_note: note })
     result = { ok: true }
+  } else if (b.action === 'supplier_return') {
+    if (!note) return res.status(400).json({ message: 'Give a reason for the return.' })
+    if (!b.supplier_id) return res.status(400).json({ message: 'Choose the supplier.' })
+    result = { id: await rpc('inv_return_to_supplier', { p_location: loc.id, p_supplier: b.supplier_id, p_lines: b.lines || [], p_staff: sid, p_reason: note, p_credit: Number(b.credit) > 0 ? Number(b.credit) : 0 }) }
   } else if (b.action === 'purchase') {
     result = { id: await rpc('inv_record_purchase', { p_location: loc.id, p_supplier: b.supplier_id || null, p_lines: b.lines || [], p_staff: sid, p_note: note }) }
   }

@@ -75,6 +75,17 @@ export async function storeSummary(loc, user) {
       }
     })
 
+  let supplierReturns = []
+  if (loc.kind === 'warehouse') {
+    const r = await db.from('inv_supplier_returns').select('id, at, reason, credit, supplier_id, staff_id, inv_supplier_return_lines(stock_item_id, qty)').eq('location_id', loc.id).order('at', { ascending: false }).limit(10)
+    if (!r.error) {
+      const sup = await db.from('inv_suppliers').select('id, name')
+      const supName = Object.fromEntries((sup.data || []).map(s => [s.id, s.name]))
+      const who = await staffNames([...new Set(r.data.map(x => x.staff_id).filter(Boolean))])
+      const nm = Object.fromEntries(items.data.map(i => [i.id, i]))
+      supplierReturns = r.data.map(x => ({ id: x.id, at: x.at, reason: x.reason, credit: Number(x.credit), supplier: supName[x.supplier_id] || '—', by: who[x.staff_id] || '—', lines: x.inv_supplier_return_lines.map(l => ({ name: nm[l.stock_item_id]?.name || '?', unit: nm[l.stock_item_id]?.unit, qty: Number(l.qty) })) }))
+    }
+  }
   const byId = Object.fromEntries(locations.map(l => [l.id, l]))
   const names = await staffNames([...new Set(incoming.data.map(d => d.sent_by).filter(Boolean))])
   const itemName = Object.fromEntries(items.data.map(i => [i.id, i]))
@@ -83,6 +94,7 @@ export async function storeSummary(loc, user) {
     location: { ...loc, kind_label: KIND_LABEL[loc.kind] },
     stock,
     destinations: destinations(loc, locations).map(t => ({ id: t.id, name: t.name, kind: t.kind })),
+    supplier_returns: supplierReturns,
     return_to: returnTargets(loc, locations).map(t => ({ id: t.id, name: t.name, kind: t.kind })),
     incoming: incoming.data.map(d => ({ ...d, from_name: byId[d.from_location]?.name, sent_by_name: names[d.sent_by], inv_dispatch_lines: d.inv_dispatch_lines.map(lineView) })),
     sent: sentToday.data.map(d => ({ ...d, to_name: byId[d.to_location]?.name, inv_dispatch_lines: d.inv_dispatch_lines.map(lineView) })),
