@@ -5,7 +5,7 @@ import { Bell, KeyRound, LogOut, Menu, PanelLeft, X, ChevronDown, Circle, Layout
 import { api, can, roleLabel, sectionsFor, sectionOf } from '@/lib/client'
 
 // One icon per page (display only; routes and labels are unchanged).
-const PAGE_ICON = {
+export const PAGE_ICON = {
   '/home': LayoutGrid, '/shift': Clock, '/cashier': CreditCard, '/server': UtensilsCrossed,
   '/stock': Package, '/store': Warehouse, '/alerts': AlertTriangle,
   '/manager/items': Tags, '/manager/stock': BookOpen, '/manager/recipes': BookOpen, '/manager/suppliers': Truck,
@@ -240,11 +240,12 @@ export function ErrorText({ children }) {
   return children ? <div className="rounded-xl bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">{children}</div> : null
 }
 
-export function Stat({ label, value, tone }) {
+export function Stat({ label, value, tone, sub }) {
   return (
-    <div className={`rounded-xl p-3 ${tone || 'bg-brand-cream'}`}>
-      <div className="text-xs font-semibold uppercase text-gray-500">{label}</div>
-      <div className="text-xl font-black">{value}</div>
+    <div className={`relative overflow-hidden rounded-2xl border border-brand-muted p-4 shadow-sm ${tone || 'bg-white'}`}>
+      <div className="text-xs font-bold uppercase tracking-wide text-gray-500">{label}</div>
+      <div className="mt-1 text-2xl font-black tracking-tight md:text-3xl">{value}</div>
+      {sub && <div className="mt-0.5 text-xs font-semibold text-gray-500">{sub}</div>}
     </div>
   )
 }

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { AlertTriangle, ChevronRight, Clock, PackageCheck } from 'lucide-react'
-import Layout from '@/components/Layout'
+import Layout, { PAGE_ICON } from '@/components/Layout'
 import { api, can, sectionsFor, useMe } from '@/lib/client'
 
 // Start page: everything this person can do, as big buttons grouped like the
@@ -37,10 +37,10 @@ export default function Home() {
 
   return (
     <Layout me={me}>
-      <div className="mx-auto max-w-5xl space-y-5 p-3 md:p-4">
+      <div className="mx-auto max-w-6xl space-y-6 p-4 md:p-6">
         <div>
-          <h1 className="text-2xl font-black">Hello{u?.name ? `, ${u.name.split(' ')[0]}` : ''}</h1>
-          <p className="text-sm text-gray-600">Tap what you want to do. The same pages are in the menu at the top.</p>
+          <h1 className="page-title">Hello{u?.name ? `, ${u.name.split(' ')[0]}` : ''}</h1>
+          <p className="text-sm text-gray-600">Tap what you want to do. The same pages are in the menu on the left.</p>
         </div>
 
         {todos.length > 0 && (
@@ -58,7 +58,8 @@ export default function Home() {
             <h2 className="text-sm font-black uppercase tracking-wide text-gray-500">{sec.label}</h2>
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {sec.pages.map(pg => (
-                <Link key={pg.href} href={pg.href} className="card flex items-center gap-3 p-4 transition hover:shadow-md">
+                <Link key={pg.href} href={pg.href} className="card group flex items-center gap-3 p-4 transition hover:-translate-y-0.5 hover:border-brand-orange hover:shadow-md">
+                  {(() => { const Icon = PAGE_ICON[pg.href]; return Icon ? <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-brand-cream text-brand-orange"><Icon size={22} /></span> : null })()}
                   <div className="min-w-0 flex-1">
                     <div className="text-lg font-black">{pg.label}</div>
                     <div className="text-sm text-gray-600">{pg.desc}</div>

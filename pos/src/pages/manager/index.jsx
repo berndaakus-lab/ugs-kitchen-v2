@@ -41,16 +41,16 @@ export default function Manager() {
 
   return (
     <Layout me={me}>
-      <div className="mx-auto max-w-5xl space-y-4 p-4">
+      <div className="mx-auto max-w-6xl space-y-5 p-4 md:p-6">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-black">Sales overview</h1>
+          <div><h1 className="page-title">Sales overview</h1><p className="text-sm text-gray-500">Walk-in and online sales together</p></div>
           {me?.user.scopeAll && (
             <div className="flex gap-1">
               {[['branch', me.user.branch_name], ['all', 'All branches']].map(([k, label]) => (
                 <button
                   key={k}
                   onClick={() => setScope(k)}
-                  className={`rounded-full px-3 py-1 text-sm font-bold ${scope === k ? 'bg-brand-orange text-white' : 'bg-brand-muted'}`}
+                  className={`chip ${scope === k ? 'bg-brand-orange text-white shadow' : 'bg-brand-muted hover:bg-brand-muted/70'}`}
                 >
                   {label}
                 </button>
@@ -63,8 +63,8 @@ export default function Manager() {
 
         {s && (
           <>
-            <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-              <Stat label="All channels" value={ghs(s.combined)} tone="bg-brand-dark text-white [&_div]:text-white" />
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+              <Stat label="All channels" value={ghs(s.combined)} tone="border-0 bg-gradient-to-br from-brand-dark to-[#3a2412] text-white [&_div]:text-white" />
               <Stat label={`Walk-in (${s.walk_in.sales_count})`} value={ghs(s.walk_in.gross)} tone="bg-white" />
               <Stat label={`Online (${s.online.orders_count})`} value={ghs(s.online.total)} tone="bg-white" />
               <Stat label={`Voids (${s.walk_in.voids.count})`} value={ghs(s.walk_in.voids.total)} tone="bg-white" />
@@ -72,26 +72,26 @@ export default function Manager() {
 
             <div className="grid gap-4 md:grid-cols-3">
               <div className="card">
-                <h2 className="mb-2 font-black">Walk-in by payment</h2>
+                <h2 className="mb-3 text-[15px] font-black">Walk-in by payment</h2>
                 {shownMethods(s.walk_in.by_method).map(([m, v]) => (
-                  <div key={m} className="flex justify-between border-b py-1 text-sm"><span>{METHOD_LABEL[m]}</span><b>{ghs(v)}</b></div>
+                  <div key={m} className="flex justify-between border-b border-brand-muted/70 py-1.5 text-sm last:border-0"><span>{METHOD_LABEL[m]}</span><b>{ghs(v)}</b></div>
                 ))}
                 {s.walk_in.unserved.length > 0 && (
                   <div className="mt-2 text-sm text-amber-800">Unserved: {s.walk_in.unserved.join(', ')}</div>
                 )}
               </div>
               <div className="card">
-                <h2 className="mb-2 font-black">Cashiers</h2>
+                <h2 className="mb-3 text-[15px] font-black">Cashiers</h2>
                 {s.cashiers.map(c => (
-                  <div key={c.id} className="flex justify-between border-b py-1 text-sm"><span>{c.name} ({c.sales_count})</span><b>{ghs(c.total)}</b></div>
+                  <div key={c.id} className="flex justify-between border-b border-brand-muted/70 py-1.5 text-sm last:border-0"><span>{c.name} ({c.sales_count})</span><b>{ghs(c.total)}</b></div>
                 ))}
-                <h2 className="mb-2 mt-4 font-black">Servers</h2>
+                <h2 className="mb-3 mt-5 text-[15px] font-black">Servers</h2>
                 {s.servers.map(sv => (
-                  <div key={sv.id} className="flex justify-between border-b py-1 text-sm"><span>{sv.name}</span><b>{sv.ticket_count} tickets · {sv.item_count} items</b></div>
+                  <div key={sv.id} className="flex justify-between border-b border-brand-muted/70 py-1.5 text-sm last:border-0"><span>{sv.name}</span><b>{sv.ticket_count} tickets · {sv.item_count} items</b></div>
                 ))}
               </div>
               <div className="card">
-                <h2 className="mb-2 font-black">Shifts</h2>
+                <h2 className="mb-3 text-[15px] font-black">Shifts</h2>
                 {data.shifts.map(sh => (
                   <div key={sh.id} className="border-b py-1 text-sm">
                     <div className="flex justify-between">
@@ -107,7 +107,7 @@ export default function Manager() {
             </div>
 
             <div className="card">
-              <h2 className="mb-2 font-black">Top walk-in items</h2>
+              <h2 className="mb-3 text-[15px] font-black">Top walk-in items</h2>
               <div className="grid gap-x-6 text-sm sm:grid-cols-2">
                 {s.walk_in.items.slice(0, 10).map(i => (
                   <div key={i.name} className="flex justify-between border-b py-1"><span>{i.qty} × {i.name}</span><b>{ghs(i.amount)}</b></div>
@@ -127,7 +127,7 @@ export default function Manager() {
                 <button
                   key={k}
                   onClick={() => setChannel(k)}
-                  className={`rounded-full px-3 py-1 text-sm font-bold ${channel === k ? 'bg-brand-dark text-white' : 'bg-brand-muted'}`}
+                  className={`chip ${channel === k ? 'bg-brand-dark text-white' : 'bg-brand-muted hover:bg-brand-muted/70'}`}
                 >
                   {label}
                 </button>
