@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UGs POS — Training Guide</title>
+<style>
+:root{--orange:#F38F1D;--brown:#663300;--dark:#151212;--cream:#FFF8F0;--muted:#F5EDE0;--line:#EADFCD;--sub:#6f645a}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font:16px/1.6 Inter,system-ui,Segoe UI,sans-serif;color:#1d1717;background:var(--cream)}
+.wrap{display:grid;grid-template-columns:280px 1fr;min-height:100vh}
+nav{background:var(--dark);color:#d9d0c7;padding:22px 16px;position:sticky;top:0;height:100vh;overflow:auto}
+nav .logo{display:flex;gap:10px;align-items:center;margin-bottom:18px;color:#fff;font-weight:900}
+nav .logo i{width:38px;height:38px;border-radius:11px;background:var(--orange);color:var(--dark);display:grid;place-items:center;font-style:normal}
+nav a{display:block;color:#cfc6bd;text-decoration:none;padding:7px 10px;border-radius:8px;font-size:14px;font-weight:600}
+nav a:hover{background:#2a2323;color:#fff}
+nav .g{font-size:11px;letter-spacing:.9px;text-transform:uppercase;color:#7d7168;margin:16px 10px 4px;font-weight:800}
+main{padding:40px 6vw 80px;max-width:980px}
+h1{font-size:34px;margin:0 0 6px;letter-spacing:-.5px}
+h2{font-size:25px;margin:54px 0 10px;padding-top:12px;border-top:2px solid var(--line);letter-spacing:-.3px}
+h3{font-size:18px;margin:26px 0 6px;color:var(--brown)}
+p,li{color:#3a302b}
+.lead{font-size:18px;color:var(--sub)}
+.box{border-radius:14px;padding:14px 18px;margin:16px 0;border:1px solid}
+.tip{background:#ecfdf3;border-color:#bbf0d0}.warn{background:#fff4e0;border-color:#f6d9a6}.stop{background:#fee9e9;border-color:#f3b8b8}.who{background:#eef3ff;border-color:#c9d8fb}
+.box b:first-child{display:block;margin-bottom:2px}
+table{border-collapse:collapse;width:100%;background:#fff;border-radius:12px;overflow:hidden;margin:14px 0;font-size:15px}
+th,td{padding:10px 14px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+ol.steps{counter-reset:s;list-style:none;padding:0}
+ol.steps li{counter-increment:s;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 16px 12px 56px;margin:8px 0;position:relative}
+ol.steps li::before{content:counter(s);position:absolute;left:14px;top:10px;width:30px;height:30px;border-radius:50%;background:var(--orange);color:#fff;font-weight:900;display:grid;place-items:center}
+code,.k{background:var(--muted);border-radius:6px;padding:1px 7px;font-size:.92em;font-weight:700;color:var(--brown)}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0}
+.flow span{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-weight:700}
+.flow i{color:var(--orange);font-style:normal;font-weight:900}
+@media(max-width:860px){.wrap{grid-template-columns:1fr}nav{position:static;height:auto}}
+@media print{nav{display:none}.wrap{display:block}main{max-width:none}h2{break-before:page}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav>
+  <div class="logo"><i>UG</i> UGs POS Guide</div>
+  <div class="g">Start here</div>
+  <a href="#big">1. The big picture</a><a href="#login">2. Signing in</a><a href="#nav">3. Finding your way</a><a href="#roles">4. Who can do what</a>
+  <div class="g">Day to day</div>
+  <a href="#cashier">5. Cashier: Sell</a><a href="#server">6. Server: Serve</a><a href="#online">7. Online orders</a><a href="#shift">8. Shifts &amp; cash</a><a href="#voids">9. Voids</a>
+  <div class="g">Managers</div>
+  <a href="#today">10. Today page</a><a href="#stock">11. Branch stock</a><a href="#alerts">12. Low-stock alerts</a><a href="#reports">13. Reports</a><a href="#customers">14. Customers</a>
+  <div class="g">Kitchens &amp; setup</div>
+  <a href="#kitchen">15. Warehouse &amp; kitchens</a><a href="#setup">16. Items, dishes, recipes</a><a href="#costs">17. Food cost</a><a href="#admin">18. Staff, roles, places</a>
+  <div class="g">Reference</div>
+  <a href="#checklists">19. Daily checklists</a><a href="#faq">20. Problems &amp; fixes</a><a href="#words">21. Glossary</a>
+</nav>
+<main>
+
+<h1>UGs POS: Training Guide</h1>
+<p class="lead">Everything about the UGs Kitchen point of sale, written for someone who has never seen it. Read the first four parts, then jump to the part for your job.</p>
+
+<h2 id="big">1. The big picture</h2>
+<p>UGs Kitchen has two apps that share one database:</p>
+<ul>
+<li><b>The website</b>: customers order online and pay. Admin staff manage the menu, promos and reviews there.</li>
+<li><b>The POS</b> (this guide): the back office and counter system. It takes walk-in sales, hands out food, tracks stock from the warehouse to every branch, and reports on everything.</li>
+</ul>
+<p>The POS and the website see the <b>same menu, branches and staff</b>. Walk-in and online sales are always counted <b>together</b> in reports.</p>
+<h3>How food and money move</h3>
+<div class="flow"><span>Warehouse</span><i>→</i><span>Central kitchen</span><i>→</i><span>Satellite kitchens</span><i>→</i><span>Branches</span><i>→</i><span>Customer</span></div>
+<p>Stock goes <b>down</b> at a branch when a dish is sold, and <b>up</b> when a delivery is confirmed. A sale that is voided puts the stock back.</p>
+<div class="box who"><b>The one idea to remember</b>Every action is tied to a person (PIN), a branch and a time. Nothing is anonymous: sales, voids, deliveries, counts and waste are all recorded with who did them.</div>
+
+<h2 id="login">2. Signing in</h2>
+<ol class="steps">
+<li>Open the POS address on the counter computer or phone. You can install it as an app from the login page.</li>
+<li>Type your <b>username</b> and your <b>PIN</b> (4 to 6 digits). Your manager gave you both.</li>
+<li>You land on a page that depends on your job: cashiers go straight to <b>Sell</b> (or <b>My shift</b> if no shift is open), servers to <b>Serve</b>, everyone else to <b>Start</b>.</li>
+</ol>
+<div class="box warn"><b>Wrong PIN too many times locks the login</b>Wait, or ask a manager to reset your PIN on the Staff page. Never share your PIN. Everything done under it is counted as you.</div>
+<p><b>Change your own PIN</b> with the key icon at the bottom of the left menu. <b>Log out</b> with the arrow icon next to it, especially on shared computers.</p>
+
+<h2 id="nav">3. Finding your way</h2>
+<p>The menu is on the <b>left</b>. You only see pages your role allows, so your menu may be shorter than someone else's.</p>
+<ul>
+<li>Sections (like <b>Stock</b>, <b>Reports</b>) can be opened and closed by tapping their name. The section you are in stays open.</li>
+<li>The button at the top (panel icon) shrinks the menu to icons only. It remembers your choice.</li>
+<li>On a phone, tap the <b>menu icon</b> at the top left to slide the menu open.</li>
+<li>The <b>bell</b> at the top right shows how many items are running low. Tap it to see them.</li>
+<li>Admins and general managers also get a <b>branch switcher</b> at the top of the menu. Everyone else is fixed to their own branch.</li>
+</ul>
+<h3>Every page, in one table</h3>
+<table>
+<tr><th>Section</th><th>Page</th><th>What it is for</th></tr>
+<tr><td rowspan="2">Home</td><td>Start</td><td>Big buttons for everything you can do, plus today's to-dos.</td></tr>
+<tr><td>My shift</td><td>Start and end your shift; see your shift report.</td></tr>
+<tr><td rowspan="2">Sales</td><td>Sell</td><td>The counter: pick dishes, take cash or MoMo, print slips.</td></tr>
+<tr><td>Serve</td><td>Hand out food against tickets and online orders.</td></tr>
+<tr><td rowspan="3">Stock</td><td>Branch stock</td><td>Confirm deliveries, see what is left, closing count.</td></tr>
+<tr><td>Warehouse &amp; kitchens</td><td>Receive, cook, send on and count at the warehouse or a kitchen.</td></tr>
+<tr><td>Low stock</td><td>Everything running low, by place.</td></tr>
+<tr><td rowspan="4">Items &amp; recipes</td><td>Stock items</td><td>Ingredients and food you keep in stock.</td></tr>
+<tr><td>Dish ingredients</td><td>What one plate of each dish uses.</td></tr>
+<tr><td>Recipes</td><td>What a kitchen batch uses and makes.</td></tr>
+<tr><td>Suppliers</td><td>Who the warehouse buys from.</td></tr>
+<tr><td rowspan="4">Reports</td><td>Today</td><td>Today's sales and stock at a glance, every sale listed.</td></tr>
+<tr><td>Reports</td><td>Sales, dishes, stock, cash and staff for any dates.</td></tr>
+<tr><td>Food cost</td><td>What each plate costs against its price.</td></tr>
+<tr><td>Customers</td><td>Walk-in customers and the promo list.</td></tr>
+<tr><td rowspan="3">Settings</td><td>Staff</td><td>People, their roles and PINs.</td></tr>
+<tr><td>Roles</td><td>What each role is allowed to do.</td></tr>
+<tr><td>Places</td><td>Branches, kitchens, warehouse and who supplies whom.</td></tr>
+</table>
+
+<h2 id="roles">4. Who can do what</h2>
+<p>Access is controlled by <b>roles</b>. The owner builds roles on the Roles page by ticking permissions. A person can hold <b>several roles</b> and gets everything any of them allows. Changes apply immediately.</p>
+<table>
+<tr><th>Starting role</th><th>Typically does</th><th>Works at</th></tr>
+<tr><td>Admin</td><td>Everything, everywhere. Locked: cannot be edited.</td><td>All places</td></tr>
+<tr><td>General manager</td><td>Runs all branches: reports, staff, stock.</td><td>All branches</td></tr>
+<tr><td>Branch manager</td><td>Sells, serves, approves voids, receives and counts stock, sees reports, adds staff.</td><td>One branch</td></tr>
+<tr><td>Cashier</td><td>Sells, takes payments. <b>Runs on shift</b> (cash drawer).</td><td>One branch</td></tr>
+<tr><td>Server</td><td>Serves tickets and online orders.</td><td>One branch</td></tr>
+<tr><td>Kitchen head</td><td>Makes food and sends it out.</td><td>Their kitchen</td></tr>
+<tr><td>Online orders / Delivery</td><td>Handle website orders and deliveries.</td><td>One branch</td></tr>
+</table>
+<p>Role names and exact permissions can differ because the owner edits them. If a page is missing from your menu, you do not have the permission: ask a manager.</p>
+
+<h2 id="cashier">5. Cashier: taking a sale</h2>
+<div class="box who"><b>Who:</b> Cashiers (and managers). You must have a shift open first (see part 8).</div>
+<ol class="steps">
+<li>Open <b>Sell</b>. Dishes are tiles; use the category pills at the top to filter.</li>
+<li>Tap a dish to add it. Tap again for more. The <b>Current sale</b> panel (right side, or bottom on a phone) shows the items. Use <b>−</b> and <b>+</b> to change quantity, or <b>Clear</b> to start over.</li>
+<li>Check the <b>Total</b>, then tap <b>Cash</b> or <b>MoMo</b>.</li>
+<li>Optionally type the customer's <b>phone number</b>. They get a thank-you SMS with a review link. A separate tick box says they agree to promo messages (off by default). Never ask for their name.</li>
+<li><b>Cash:</b> type the amount the customer gave. The screen shows the <b>change</b> to hand back.</li>
+<li><b>MoMo:</b> a prompt is sent to the customer's phone. They approve it with their PIN (a code/OTP may be needed). Wait for the screen to confirm.</li>
+<li>When paid, <b>two slips print together</b>: the <b>food ticket</b> (daily number like <code>W-001</code> with a QR code) and the customer's <b>receipt</b>. Give the customer both: they keep the receipt and hand the ticket to the server.</li>
+<li>The screen shows the ticket number and any change. Tap <b>New sale</b> for the next customer.</li>
+</ol>
+<h3>Things you will see on a dish tile</h3>
+<ul>
+<li><span class="k">4 left</span> (amber): stock is low. Sell carefully.</li>
+<li><span class="k">Sold out</span> (greyed): you cannot sell it. The server would refuse it too.</li>
+<li>No label: that dish is not stock-tracked and sells freely.</li>
+</ul>
+<h3>Top-bar buttons on the Sell screen</h3>
+<ul>
+<li><b>Online orders:</b> find a website order by number or phone and <b>print its receipt</b>. The cashier's printer is the only printer.</li>
+<li><b>Recent sales:</b> see recent sales and <b>reprint</b> a ticket or receipt if paper jammed.</li>
+</ul>
+<div class="box warn"><b>MoMo that fails</b>If the customer does not approve, or the prompt fails, <b>no sale is created and no ticket number is used</b>. Just try again or take cash. A sale only exists once the money is confirmed.</div>
+<div class="box tip"><b>Outside working hours</b>If you see "Outside working hours", you can still sell. The message tells you which business day the sales will count for.</div>
+
+<h2 id="server">6. Server: serving the food</h2>
+<ol class="steps">
+<li>Open <b>Serve</b>. The cursor is already in the box at the top.</li>
+<li>Take the customer's <b>food ticket</b>. <b>Scan the QR code</b> with the scanner, or type the number (for example <code>W-014</code>) and press Open.</li>
+<li>The ticket opens with its items. Tap <b>Serve all</b>, or adjust quantities and serve <b>part</b> of it (useful when the kitchen is still preparing something).</li>
+<li>Keep the paper ticket. Status goes <b>paid → partially served → served</b>.</li>
+</ol>
+<p>The right-hand list shows the <b>Walk-in</b> queue (paid tickets not fully served) and the <b>Online</b> orders for today. Tap a row to open it.</p>
+<div class="box stop"><b>Red warning = do not serve</b>
+<ul><li><b>VOIDED:</b> the sale was cancelled. Keep the ticket and tell a manager.</li>
+<li><b>Payment not completed / failed:</b> send the customer back to the cashier.</li>
+<li>A ticket that was <b>already served</b> will say so. Do not serve twice.</li></ul></div>
+
+<h2 id="online">7. Online orders</h2>
+<p>Customers order on the website and pay there. In the POS:</p>
+<ul>
+<li><b>Server</b> sees today's paid online orders in the Online tab (view only) and serves them: find by number like <code>#00A1B2</code> or by the customer's phone.</li>
+<li><b>Cashier</b> uses the <b>Online orders</b> button to print a receipt.</li>
+<li>People with the manage permission can change an order's status and prep time.</li>
+<li>Paid online orders <b>take stock off</b> just like walk-in sales; cancelled ones put it back.</li>
+<li>The <b>All sales</b> list and every report show walk-in and online together, with a tag on each row.</li>
+</ul>
+
+<h2 id="shift">8. Shifts and cash</h2>
+<p>A <b>shift</b> is one person's working period with the cash drawer. Roles that "run on shift" (usually Cashier) must start a shift before they can work. Until then, a yellow banner says <i>"You're not on shift. Start your shift"</i>.</p>
+<h3>Start a shift</h3>
+<ol class="steps"><li>Open <b>My shift</b>.</li><li>Count the cash in the drawer and type it as the <b>opening float</b>.</li><li>Tap <b>Open shift</b>. You can sell now.</li></ol>
+<h3>End a shift</h3>
+<ol class="steps"><li>Open <b>My shift</b> and choose <b>Close shift</b>.</li><li>Count all the cash in the drawer and type the amount.</li>
+<li>The system compares it with what it expected (float + cash sales). The difference is the <b>variance</b>: red is short, green is over.</li><li>A <b>Z-report</b> prints. Hand it, with the cash, to the manager.</li></ol>
+<ul>
+<li><b>Servers</b> see a report of what they served, to check against the tickets they collected.</li>
+<li><b>Admin switched branch?</b> A shift opened at one branch stays tied to that branch's drawer. You must switch back to sell, or close it first.</li>
+</ul>
+
+<h2 id="voids">9. Voids (cancelling a sale)</h2>
+<div class="box stop"><b>Strict rules</b>
+<ul><li>A void needs the <b>PIN of a manager</b> (anyone whose role may approve voids) <b>every time</b>.</li>
+<li>Only possible <b>before any food has been served</b>.</li>
+<li>A reason is required, and the void is logged forever with who approved it.</li></ul></div>
+<ol class="steps">
+<li>Refund the customer and <b>take back the food ticket</b> first.</li>
+<li>A manager opens <b>Today</b>, finds the sale in <b>Every sale</b> and taps <b>Void</b>.</li>
+<li>Type the reason and the approver PIN. Confirm.</li>
+</ol>
+<p>The stock goes back on, the sale shows as <i>voided</i>, and the Staff tab of Reports lists every void.</p>
+
+<h2 id="today">10. The Today page (managers)</h2>
+<p>Reports → <b>Today</b> answers "how is today going?":</p>
+<ul>
+<li><b>Tiles:</b> all channels, walk-in, online, voids.</li>
+<li><b>Walk-in by payment</b> (cash vs MoMo), <b>Cashiers</b> and <b>Servers</b> with their counts, <b>Shifts</b> with variance, and <b>Top items</b>.</li>
+<li><b>Stock today:</b> deliveries, what sold, what is left, and any <b>short deliveries</b> in red.</li>
+<li><b>Every sale</b> list with filters (All / Walk-in / Online) and the Void button.</li>
+<li>Pick another date at the top. Admins can switch between one branch and <b>All branches</b>.</li>
+</ul>
+<p>The page updates itself during the day.</p>
+
+<h2 id="stock">11. Branch stock</h2>
+<p>Stock → <b>Branch stock</b> is where a branch keeps its food numbers honest. Staff on duty can confirm deliveries and count.</p>
+<h3>Confirm a delivery</h3>
+<ol class="steps">
+<li>A card appears: <b>"Delivery from the kitchen, please confirm"</b>. It also shows as a to-do on the Start page.</li>
+<li>Check the food against the list. The numbers are pre-filled with what was sent.</li>
+<li>If something is <b>short</b>, change the number. Short deliveries are flagged to the owner.</li>
+<li>Tap <b>Confirm delivery</b>. The stock now goes up at your branch.</li>
+</ol>
+<h3>Closing count (end of day)</h3>
+<ol class="steps"><li>Tap <b>Closing count</b>.</li><li>Count what is left of each item. Leave blank to skip one.</li><li>Save. Leftovers <b>carry over to tomorrow</b> and any difference from expected is recorded.</li></ol>
+<h3>Waste and corrections (managers)</h3>
+<p>On a row, tap <b>Adjust</b>. Choose <b>Waste / spoilt</b> or <b>Correction</b>, enter the quantity and a <b>reason (required)</b>. <b>History</b> shows the last 100 movements.</p>
+<p>The top of the page has summary tiles (items, OK, low, out) and a search with filters. <b>Left</b> is what the system believes is on the shelf now.</p>
+
+<h2 id="alerts">12. Low-stock alerts</h2>
+<ul>
+<li>Every item has a <b>warn level</b>. When stock reaches it, one alert is raised. It clears itself when stock comes back above.</li>
+<li>The <b>bell</b> at the top right and the <b>Low stock</b> page show everything running low, by place.</li>
+<li>An <b>SMS</b> goes to the phones set for that place and to the owner. A daily summary also goes out at 20:00.</li>
+</ul>
+
+<h2 id="reports">13. Reports</h2>
+<p>Reports → <b>Reports</b> is for anyone with the Sales reports permission. Walk-in and online are always combined.</p>
+<table>
+<tr><th>Filter</th><th>Options</th></tr>
+<tr><td>Dates</td><td>Today, Yesterday, This week (from Monday), This month, Last month, or pick dates.</td></tr>
+<tr><td>Branch</td><td>All or one (only admins / general managers choose; others see their own).</td></tr>
+<tr><td>Sales / Payment / Staff</td><td>Walk-in vs online; cash, MoMo or card; one person.</td></tr>
+</table>
+<table>
+<tr><th>Tab</th><th>What you learn</th></tr>
+<tr><td>Overview</td><td>Total vs previous period, orders, average order, charts over time, by branch, by hour (plan cooking and staff), payment split.</td></tr>
+<tr><td>Dishes</td><td>Best and slow sellers, dishes that <b>did not sell at all</b>, sales by category.</td></tr>
+<tr><td>Stock</td><td>Per item: sent, received, sold, wasted, count differences, left. Short and unconfirmed deliveries.</td></tr>
+<tr><td>Cash &amp; payments</td><td>Cash / MoMo / card totals; every cashier shift with float, expected, counted, difference.</td></tr>
+<tr><td>Staff</td><td>Sales per cashier, tickets per server, every void with approver and reason.</td></tr>
+</table>
+<ul>
+<li>With <b>Download data</b> permission you get <b>Excel</b> (a sheet per section) and <b>PDF / Print</b> (choose "Save as PDF").</li>
+<li>The filters live in the page address, so you can bookmark or share a report.</li>
+<li>The business day follows Ghana time.</li>
+</ul>
+
+<h2 id="customers">14. Customers and reviews</h2>
+<ul>
+<li>The cashier can enter a phone number at the till. The name is never asked: it comes from a past visit or from the MoMo wallet name.</li>
+<li><b>Promo consent</b> is a separate tick box. Only customers who agreed may get promo SMS.</li>
+<li>Reports → <b>Customers</b> lists them with visits and spend. <b>Stop</b> removes someone from promos. <b>Export promo list (CSV)</b> contains only people who agreed.</li>
+<li>After each paid sale the customer gets one thank-you SMS with a review link (valid 24 hours). Reviews show on the website too.</li>
+</ul>
+
+<h2 id="kitchen">15. Warehouse and kitchens</h2>
+<p>Stock → <b>Warehouse &amp; kitchens</b> (called <b>My kitchen</b> or <b>Warehouse</b> for the people who work there). The tabs you see depend on the place and your role:</p>
+<table>
+<tr><th>Tab</th><th>Use it to</th></tr>
+<tr><td>Incoming</td><td>Confirm deliveries coming in. Change a number if less arrived.</td></tr>
+<tr><td>Make food</td><td>(Kitchens) Choose a recipe and number of batches. Ingredients come off stock, the food made goes on, and its cost is recalculated.</td></tr>
+<tr><td>Send</td><td>Send stock onward. Stock leaves the sender <b>immediately</b> and arrives when the receiver confirms.</td></tr>
+<tr><td>Return</td><td>Send stock <b>back</b> to the place that supplies you, as <b>Good stock</b> (added back) or <b>Spoilt / waste</b> (recorded, not added). Needs a <b>reason</b>. See "Returning stock" below.</td></tr>
+<tr><td>Purchases</td><td>(Warehouse) Record what you bought: supplier, quantity, price per unit. Stock goes up and the item's cost becomes the average.</td></tr>
+<tr><td>Stock</td><td>What is there now, counts, waste and corrections.</td></tr>
+</table>
+<p>Sending is only allowed along set routes: warehouse → central kitchen or satellites; central kitchen → satellites; a satellite → its own branches. A missing item can be added on the spot with <b>Add a new item</b>.</p>
+
+<h3 id="returns">Returning stock (going backwards)</h3>
+<p>Normal deliveries only go forward. A <b>return</b> sends stock back to the place that supplies you, with a reason.</p>
+<table>
+<tr><th>Who returns</th><th>Back to</th><th>Where</th></tr>
+<tr><td>Branch (manager)</td><td>The kitchen that supplies it</td><td>Stock → Branch stock → <b>Return to kitchen</b></td></tr>
+<tr><td>Satellite kitchen</td><td>Central kitchen or the warehouse</td><td>Warehouse &amp; kitchens → <b>Return</b> tab</td></tr>
+<tr><td>Central kitchen</td><td>The warehouse</td><td>Warehouse &amp; kitchens → <b>Return</b> tab</td></tr>
+</table>
+<h4 style="margin:18px 0 6px">Two kinds of return</h4>
+<table>
+<tr><th>Type</th><th>Use it when</th><th>What happens at the receiver</th></tr>
+<tr><td><b>Good stock</b></td><td>The food is fine: wrong item, too much, sent to the wrong place.</td><td>When they confirm, it is <b>added to their stock</b> again.</td></tr>
+<tr><td><b>Spoilt / waste</b></td><td>The food is spoilt, damaged or unusable.</td><td>It is <b>recorded</b> (who sent it, how much, why) but <b>not added</b> to their stock. For a branch it also counts as <b>waste</b> in the branch's history and reports.</td></tr>
+</table>
+<ol class="steps">
+<li>Open the Return screen above. Choose where it goes (if there is a choice).</li>
+<li>Enter how many of each item you are sending back. You <b>cannot return more than you have</b>.</li>
+<li>Pick the type: <b>Good stock</b> or <b>Spoilt / waste</b>.</li>
+<li>Type the <b>reason</b> (required) and tap <b>Return stock</b>. It comes off your stock straight away.</li>
+<li>The other side sees it under <b>Incoming</b> with a purple <b>RETURN</b> tag, the type and your reason. They count what really arrived and tap <b>Confirm</b>; they can change the number if less arrived (flagged short). A good return then goes onto their stock; a spoilt one does not.</li>
+</ol>
+<div class="box tip"><b>Not sure which type?</b>Ask: "Can the kitchen use this again?" Yes = Good stock. No = Spoilt / waste. History shows the movements as "Returned to kitchen", "Returned as spoilt" and "Return received".</div>
+
+<h2 id="setup">16. Items, dishes and recipes (setup)</h2>
+<div class="box warn"><b>Be careful here</b>These pages change how stock is counted. Make changes slowly and tell your manager.</div>
+<h3>Stock items</h3>
+<p>Items &amp; recipes → <b>Stock items</b>: every ingredient or food you keep in stock. Each has a <b>type</b> (raw ingredient, prepared item, cooked food), a <b>unit</b>, a <b>warn level</b>, and a cost. <b>New item</b> adds one, <b>Change</b> edits, the bin removes. An item that was ever used is <b>archived</b> instead of deleted, so history keeps its name. Tick <b>Show archived</b> to bring it back.</p>
+<h3>Dish ingredients</h3>
+<p>What <b>one plate</b> of each dish uses, for example fried rice = 1 rice base + 1 chicken + 1 sausage. This is what makes "left" and "sold out" work. Quantities can be fractions (0.2 can of beef). A dish with <b>no links is untracked</b> and sells as before, so you can roll tracking out dish by dish. Useful buttons: <b>Link dishes automatically</b> and <b>Copy links from another dish</b>.</p>
+<h3>Recipes</h3>
+<p>What one <b>batch</b> in a kitchen uses and makes. Central kitchen: raw → prepared. Satellites: prepared + raw → cooked. Used by <b>Make food</b>.</p>
+<h3>Suppliers</h3>
+<p>Who the warehouse buys from. Used on Purchases. Archived rather than deleted if ever used.</p>
+
+<h2 id="costs">17. Food cost</h2>
+<p>Reports → <b>Food cost</b> shows, for each dish, what one plate costs (its ingredients × their cost) against the selling price. A food cost <b>above 35%</b> shows in red: the dish may be under-priced or over-portioned. Needs the See costs permission.</p>
+
+<h2 id="admin">18. Staff, roles and places (owner / admin)</h2>
+<h3>Staff</h3>
+<ol class="steps">
+<li>Settings → <b>Staff</b> → <b>Add person</b>: full name, a username (lower case, no spaces), branch.</li>
+<li>Next, tick their <b>roles</b> and set a <b>PIN</b> (4 to 6 digits). Kitchen and warehouse roles also need a <b>Works at</b> place.</li>
+<li>Save. They can sign in straight away.</li>
+</ol>
+<ul>
+<li>You can only give roles your own roles allow.</li>
+<li>To stop someone working, use <b>Remove</b>. If they have history they are switched off and hidden, not deleted: tick <b>Show removed people</b> to restore them.</li>
+<li>Forgot PIN? Edit the person and type a new PIN.</li>
+</ul>
+<h3>Roles</h3>
+<p>Settings → <b>Roles</b>: each role is a set of ticks (Selling, Online orders, Stock, Warehouse &amp; kitchens, Reports, People &amp; data, Website), a place of work, whether it runs on shift, and which roles its holders may give out. Changes are instant. A role with people in it cannot be deleted.</p>
+<h3>Places</h3>
+<p>Settings → <b>Places</b>: the warehouse, central kitchen, satellite kitchens and branches, which kitchen supplies which branch, and the phones that get low-stock SMS.</p>
+
+<h2 id="checklists">19. Daily checklists</h2>
+<table>
+<tr><th>Role</th><th>Open</th><th>Close</th></tr>
+<tr><td>Cashier</td><td>Sign in. Count drawer. My shift → open with float. Check printer paper.</td><td>Close shift, count cash, print Z-report, hand cash and report to the manager. Log out.</td></tr>
+<tr><td>Server</td><td>Sign in. Open Serve. Check scanner works.</td><td>Check the tickets you kept against "What I served today". Log out.</td></tr>
+<tr><td>Branch manager</td><td>Start page: confirm deliveries, check low stock, check online orders.</td><td>Check cashiers' variances, do the closing stock count, review voids, glance at Today totals.</td></tr>
+<tr><td>Kitchen head</td><td>Confirm incoming, check recipes needed.</td><td>Record Make food, Send to branches, count stock.</td></tr>
+<tr><td>Owner</td><td>Bell and low-stock list.</td><td>Reports: Overview, Cash, Staff (voids), Food cost weekly.</td></tr>
+</table>
+
+<h2 id="faq">20. Problems and fixes</h2>
+<table>
+<tr><th>Problem</th><th>What to do</th></tr>
+<tr><td>I can't see a page I need</td><td>Your role does not allow it. Ask a manager to change your role.</td></tr>
+<tr><td>"You're not on shift"</td><td>Open My shift and start your shift. You cannot sell, serve or count until you do.</td></tr>
+<tr><td>Login locked</td><td>Wrong PIN too many times. Wait a while or ask a manager to reset your PIN.</td></tr>
+<tr><td>MoMo prompt never arrives</td><td>Check the number, ask the customer to check network and phone. If it fails, no sale exists: retry or take cash.</td></tr>
+<tr><td>A dish is "Sold out" but there is food</td><td>The stock count is wrong. A manager does a correction or counts stock, with a reason.</td></tr>
+<tr><td>Slips did not print / paper jammed</td><td>Sell → <b>Recent sales</b> → reprint ticket or receipt.</td></tr>
+<tr><td>Customer wants a refund</td><td>Only before food is served. Follow part 9 (manager PIN).</td></tr>
+<tr><td>Delivery arrived short</td><td>Confirm with the real counts. It is flagged automatically.</td></tr>
+<tr><td>Cash drawer is short or over</td><td>Close the shift honestly. The variance is recorded. Never adjust counts to hide it.</td></tr>
+<tr><td>Page looks stuck</td><td>Refresh the page. If it keeps happening, tell the owner what you were doing.</td></tr>
+</table>
+
+<h2 id="words">21. Glossary</h2>
+<table>
+<tr><th>Word</th><th>Meaning</th></tr>
+<tr><td>Ticket</td><td>The printed food slip with a number like W-001 and a QR code. The server serves against it.</td></tr>
+<tr><td>Receipt</td><td>The customer's proof of payment.</td></tr>
+<tr><td>Shift</td><td>One person's working period with a cash drawer.</td></tr>
+<tr><td>Float</td><td>Cash in the drawer at the start of a shift.</td></tr>
+<tr><td>Variance</td><td>Counted cash minus expected cash. Negative = short.</td></tr>
+<tr><td>Z-report</td><td>The report printed when a shift closes.</td></tr>
+<tr><td>Void</td><td>Cancelling a paid sale with a manager's PIN before food is served.</td></tr>
+<tr><td>Walk-in</td><td>A sale made at the counter. Opposite: <b>online</b>.</td></tr>
+<tr><td>Raw / prepared / cooked</td><td>Kinds of stock item: ingredient, kitchen-made component, finished food.</td></tr>
+<tr><td>Warn level</td><td>The quantity at which an item counts as low.</td></tr>
+<tr><td>Batch</td><td>One run of a recipe in a kitchen.</td></tr>
+<tr><td>Untracked dish</td><td>A dish with no ingredient links: it never shows "left" or "sold out".</td></tr>
+<tr><td>Archived</td><td>Hidden but kept, because past records use it.</td></tr>
+<tr><td>Satellite kitchen</td><td>A kitchen that supplies one or more branches.</td></tr>
+</table>
+<p style="color:var(--sub);margin-top:40px">UGs Kitchen POS · training guide. Screens may look slightly different on a phone, but the menu names and steps are the same.</p>
+</main>
+</div>
+</body>
+</html>
