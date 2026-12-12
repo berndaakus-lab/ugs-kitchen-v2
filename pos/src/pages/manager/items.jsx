@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { Pencil, Plus, Search, Trash2 } from 'lucide-react'
-import Layout, { ErrorText } from '@/components/Layout'
+import Layout, { ErrorText, Stat } from '@/components/Layout'
 import ItemModal from '@/components/ItemModal'
 import { api, ghs, useMe } from '@/lib/client'
 
@@ -42,10 +42,10 @@ export default function Items() {
 
   return (
     <Layout me={me}>
-      <div className="mx-auto max-w-4xl space-y-4 p-3 md:p-4">
+      <div className="mx-auto max-w-5xl space-y-5 p-4 md:p-6">
         <div className="flex flex-wrap items-center gap-2">
           <div>
-            <h1 className="text-2xl font-black">Stock items</h1>
+            <h1 className="page-title">Stock items</h1>
             <p className="text-sm text-gray-600">Everything you keep in stock: raw ingredients, prepared items and cooked food.</p>
           </div>
           {data?.can_add && <button className="btn-primary ml-auto px-3 py-2 text-sm" onClick={() => setEditing({})}><Plus size={16} /> New item</button>}
@@ -55,6 +55,12 @@ export default function Items() {
           <Link href="/manager/recipes" className="btn-ghost px-3 py-1.5">Recipes →</Link>
           <Link href="/store" className="btn-ghost px-3 py-1.5">Warehouse & kitchens →</Link>
         </div>
+        {data && (
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            <Stat label="All items" value={data.items.filter(i => i.is_active).length} tone="border-0 bg-gradient-to-br from-brand-dark to-[#3a2412] text-white [&_div]:text-white" />
+            {Object.entries(KIND_LABEL).map(([k, l]) => <Stat key={k} label={l + 's'} value={data.items.filter(i => i.is_active && i.kind === k).length} />)}
+          </div>
+        )}
         {msg && <div className="rounded-xl bg-green-50 p-3 text-sm font-semibold text-green-800">{msg}</div>}
         <ErrorText>{error}</ErrorText>
 
@@ -66,7 +72,7 @@ export default function Items() {
             </div>
             <div className="no-scrollbar flex gap-1 overflow-x-auto">
               {[['all', 'All'], ['raw', 'Raw'], ['prepared', 'Prepared'], ['cooked', 'Cooked']].map(([k, l]) => (
-                <button key={k} onClick={() => setKind(k)} className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-semibold ${kind === k ? 'bg-brand-dark text-white' : 'bg-brand-muted'}`}>{l}</button>
+                <button key={k} onClick={() => setKind(k)} className={`chip whitespace-nowrap py-1.5 ${kind === k ? 'bg-brand-dark text-white' : 'bg-brand-muted hover:bg-brand-muted/70'}`}>{l}</button>
               ))}
             </div>
             {archivedCount > 0 && (
@@ -75,11 +81,11 @@ export default function Items() {
           </div>
 
           {!data ? <div className="text-gray-400">Loading…</div> : (
-            <div className="divide-y text-sm">
+            <div className="divide-y divide-brand-muted/70 text-sm">
               {shown.map(i => (
-                <div key={i.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
+                <div key={i.id} className="-mx-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl px-2 py-3 hover:bg-brand-cream/60">
                   <div className="min-w-0 flex-1">
-                    <b>{i.name}</b>{!i.is_active && <span className="ml-1 text-xs font-bold text-red-600">archived</span>}
+                    <b className="text-[15px]">{i.name}</b> <span className={`ml-1 rounded-full px-2 py-0.5 text-[11px] font-bold ${i.kind === 'raw' ? 'bg-green-100 text-green-800' : i.kind === 'prepared' ? 'bg-blue-100 text-blue-800' : 'bg-orange-100 text-orange-800'}`}>{KIND_LABEL[i.kind]}</span>{!i.is_active && <span className="ml-1 text-xs font-bold text-red-600">archived</span>}
                     <div className="text-xs text-gray-500">
                       {KIND_LABEL[i.kind]} · per {i.unit}
                       {i.batch_yield ? ` · ${i.batch_label || '1 batch'} = ${fmt(i.batch_yield)} ${i.unit}s` : ''}
