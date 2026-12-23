@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { AlertTriangle, BookOpen, ChevronRight, Clock, PackageCheck } from 'lucide-react'
 import Layout, { PAGE_ICON } from '@/components/Layout'
+import BackupCard from '@/components/BackupCard'
 import { api, can, sectionsFor, useMe } from '@/lib/client'
 
 // Start page: everything this person can do, as big buttons grouped like the
@@ -70,6 +71,13 @@ export default function Home() {
             </div>
           </section>
         ))}
+
+        {u?.isAdmin && (
+          <section className="space-y-2">
+            <h2 className="text-sm font-black uppercase tracking-wide text-gray-500">Owner</h2>
+            <BackupCard />
+          </section>
+        )}
 
         <section className="space-y-2">
           <h2 className="text-sm font-black uppercase tracking-wide text-gray-500">Help</h2>

@@ -123,6 +123,15 @@ Warehouse ──raw──▶ Central kitchen ──prepared──▶ Satellite k
   - `components/Charts.jsx` has the charts (plain SVG and HTML, no chart library).
   - `components/ReportSections.jsx` has the tabs, shared by the dashboard and the print page.
 
+## Data backup (owner only)
+
+**Start → Owner → Download backup** saves every table of the shared database (POS and website) as one `.json.gz` file.
+
+- **Left out:** PINs, passwords, review-link tokens, login codes, notification keys, and pictures in Supabase Storage.
+- **Keep it private:** it holds customer names and phone numbers.
+- **Not a one-click restore:** restoring from it is manual work, and tables are read one after another, so take it after closing. Keep Supabase's own database backups too.
+- **Code:** `src/lib/backup.js`, `api/pos/backup`. Each download is recorded in `pos_audit_log`.
+
 ## Roles & permissions
 
 One login per person (username + PIN) for the POS **and** the website's staff pages (`/admin`, `/delivery`).
