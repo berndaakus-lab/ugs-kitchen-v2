@@ -125,12 +125,16 @@ Warehouse ──raw──▶ Central kitchen ──prepared──▶ Satellite k
 
 ## Data backup (owner only)
 
-**Start → Owner → Download backup** saves every table of the shared database (POS and website) as one `.json.gz` file.
+**Start → Owner** on the POS. **Download backup** saves every table of the shared database (POS and website) as one `.json.gz` file.
 
+- **Daily copy:** the 20:00 cron job saves one, encrypted, in the private Storage folder `backups` (created on first use). Needs `BACKUP_KEY` and `CRON_SECRET` in the POS Vercel project.
+- **Back up now** saves a copy by hand. Any saved copy can be downloaded.
+- **Kept:** every copy for 30 days, then the first daily copy of each month for a year.
+- **Same project:** saved copies live in the same Supabase project as the data, so also download one to your own drive now and then.
 - **Left out:** PINs, passwords, review-link tokens, login codes, notification keys, and pictures in Supabase Storage.
 - **Keep it private:** it holds customer names and phone numbers.
 - **Not a one-click restore:** restoring from it is manual work, and tables are read one after another, so take it after closing. Keep Supabase's own database backups too.
-- **Code:** `src/lib/backup.js`, `api/pos/backup`. Each download is recorded in `pos_audit_log`.
+- **No restore button.** Code: `src/lib/backup.js`, `src/lib/backupStore.js`, `api/pos/backup`. Copies, failures and downloads are recorded in `pos_audit_log`.
 
 ## Roles & permissions
 
