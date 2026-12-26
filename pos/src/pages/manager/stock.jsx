@@ -94,7 +94,7 @@ export default function StockSetup() {
                     <b className="min-w-0 flex-1">{d.name} <span className="font-normal text-gray-500">{ghs(d.price)}</span></b>
                     <span className="text-gray-600">
                       {d.links.length
-                        ? d.links.map(l => `${Number(l.qty)} ${itemsById[l.stock_item_id]?.unit || ''} ${itemsById[l.stock_item_id]?.name || '?'}`).join(' + ')
+                        ? d.links.map(l => `${Number(l.qty)} ${itemsById[l.stock_item_id]?.unit || ''} ${itemsById[l.stock_item_id]?.name || '?'}${itemsById[l.stock_item_id]?.is_active === false ? ' (archived)' : ''}`).join(' + ')
                         : <i className="text-gray-400">not tracked</i>}
                     </span>
                     <button className="text-xs font-semibold text-brand-brown" onClick={() => setEditingDish(d)}><Link2 size={12} className="inline" /> Links</button>
@@ -106,7 +106,7 @@ export default function StockSetup() {
         )}
       </div>
       {editingDish && (
-        <LinksModal dish={editingDish} dishes={data.dishes} items={data.items.filter(i => i.is_active)} units={data.units} isAdmin={me.user.scopeAll}
+        <LinksModal dish={editingDish} dishes={data.dishes} items={data.items} units={data.units} isAdmin={me.user.scopeAll}
           onClose={() => { setEditingDish(null); load() }}
           onSaved={n => { setMsg(n > 1 ? `Saved for ${editingDish.name} at ${n} branches.` : ''); setEditingDish(null); load() }} />
       )}
@@ -121,7 +121,7 @@ function LinksModal({ dish, dishes, items: initialItems, units, isAdmin, onClose
   const [newItem, setNewItem] = useState(null)   // {name, unit} while creating one here
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const unused = items.filter(i => !links.some(l => l.stock_item_id === i.id))
+  const unused = items.filter(i => i.is_active && !links.some(l => l.stock_item_id === i.id))
   const byId = Object.fromEntries(items.map(i => [i.id, i]))
   // Dishes that share a recipe ("protein same as Special Chicken Fried Rice"):
   // start from another dish's links, then change the base.
@@ -129,7 +129,7 @@ function LinksModal({ dish, dishes, items: initialItems, units, isAdmin, onClose
 
   function copyFrom(id) {
     const src = others.find(d => d.id === id)
-    if (src) setLinks(src.links.filter(l => byId[l.stock_item_id]).map(l => ({ ...l, qty: String(l.qty) })))
+    if (src) setLinks(src.links.filter(l => byId[l.stock_item_id]?.is_active).map(l => ({ ...l, qty: String(l.qty) })))
   }
 
   // Create a stock item without leaving the dish, and add it straight away.
@@ -140,6 +140,18 @@ function LinksModal({ dish, dishes, items: initialItems, units, isAdmin, onClose
       setItems(is => [...is, item].sort((a, b) => a.name.localeCompare(b.name)))
       setLinks(ls => [...ls, { stock_item_id: item.id, qty: '1' }])
       setNewItem(null)
+    } catch (err) {
+      setError(err.message)
+    }
+    setBusy(false)
+  }
+
+  // A dish can still point at an archived item: bring it back without leaving.
+  async function restoreItem(id) {
+    setBusy(true); setError('')
+    try {
+      await api('items', { method: 'POST', body: { action: 'restore', id } })
+      setItems(is => is.map(i => (i.id === id ? { ...i, is_active: true } : i)))
     } catch (err) {
       setError(err.message)
     }
@@ -168,14 +180,21 @@ function LinksModal({ dish, dishes, items: initialItems, units, isAdmin, onClose
           <div key={l.stock_item_id} className="flex items-center gap-2">
             <input className="input w-20 py-2 text-right font-bold" type="number" min="0" step="any" inputMode="decimal" value={l.qty}
               onChange={e => setLinks(ls => ls.map((x, n) => (n === i ? { ...x, qty: e.target.value } : x)))} />
-            <span className="min-w-0 flex-1 text-sm">{byId[l.stock_item_id]?.unit}{Number(l.qty) === 1 ? '' : 's'} of <b>{byId[l.stock_item_id]?.name}</b></span>
+            <span className="min-w-0 flex-1 text-sm">{byId[l.stock_item_id]?.unit}{Number(l.qty) === 1 ? '' : 's'} of <b>{byId[l.stock_item_id]?.name}</b>
+              {byId[l.stock_item_id]?.is_active === false && (
+                <>
+                  <span className="ml-1 text-xs font-bold text-red-600">archived</span>
+                  <button type="button" className="ml-2 text-xs font-semibold text-brand-brown underline" disabled={busy} onClick={() => restoreItem(l.stock_item_id)}>Restore</button>
+                </>
+              )}
+            </span>
             <button type="button" className="p-2 text-red-600" onClick={() => setLinks(ls => ls.filter((_, n) => n !== i))} aria-label="Remove"><Trash2 size={16} /></button>
           </div>
         ))}
         {!links.length && (
           <p className="text-sm text-gray-500">
             Not tracked yet — this dish always sells.{' '}
-            {items.length ? 'Add what one plate uses below.' : 'There are no stock items yet: create the first one below (e.g. “Fried rice”, counted in scoops).'}
+            {items.some(i => i.is_active) ? 'Add what one plate uses below.' : 'There are no stock items yet: create the first one below (e.g. “Fried rice”, counted in scoops).'}
           </p>
         )}
         {links.length > 0 && (

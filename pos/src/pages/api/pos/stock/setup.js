@@ -1,6 +1,6 @@
 import { db, rpc } from '@/lib/supabaseAdmin'
 import { withAuth, can } from '@/lib/session'
-import { UNITS, ITEM_KINDS } from '@/lib/stock'
+import { UNITS, ITEM_KINDS, duplicateName } from '@/lib/stock'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -59,7 +59,7 @@ export default withAuth(async (req, res) => {
       ? db.from('inv_stock_items').update(row).eq('id', it.id).select().single()
       : db.from('inv_stock_items').insert(row).select().single()
     const { data, error } = await q
-    if (error?.code === '23505') return res.status(409).json({ message: `There is already a stock item called "${name}".` })
+    if (error?.code === '23505') return res.status(409).json({ message: await duplicateName(name) })
     if (error) throw error
     return res.status(200).json({ item: data })
   }

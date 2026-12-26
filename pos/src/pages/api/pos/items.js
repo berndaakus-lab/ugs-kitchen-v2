@@ -1,6 +1,6 @@
 import { db } from '@/lib/supabaseAdmin'
 import { withAuth, can } from '@/lib/session'
-import { UNITS, ITEM_KINDS } from '@/lib/stock'
+import { UNITS, ITEM_KINDS, duplicateName } from '@/lib/stock'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const count = (rows, key) => (rows || []).reduce((m, r) => { m[r[key]] = (m[r[key]] || 0) + 1; return m }, {})
@@ -12,6 +12,10 @@ const count = (rows, key) => (rows || []).reduce((m, r) => { m[r[key]] = (m[r[ke
 //      an item while buying). Change: Stock items people only.
 // POST { action: 'delete', id }   Stock items people only. Deleted when it was
 //      never used; otherwise archived so past sales and stock keep their name.
+// POST { action: 'restore', id }  Stock items people only. Archived → in use.
+// POST { action: 'purge', id }    Stock items people only. Deletes an archived
+//      item for good. Refused when it has stock history or is in a recipe; dish
+//      links to it are removed with it.
 export default withAuth(async (req, res) => {
   const u = req.user
   const showCost = can(u, 'food_cost', 'purchases')
@@ -76,18 +80,29 @@ export default withAuth(async (req, res) => {
       ? db.from('inv_stock_items').insert(row).select().single()
       : db.from('inv_stock_items').update(row).eq('id', it.id).select().single()
     const { data, error } = await q
-    if (error?.code === '23505') return res.status(409).json({ message: `There is already a stock item called "${name}".` })
+    if (error?.code === '23505') return res.status(409).json({ message: await duplicateName(name) })
     if (error) throw error
     await db.from('pos_audit_log').insert({ actor_id: u.sid, action: isNew ? 'item_add' : 'item_update', meta: { id: data.id, name } })
     const { unit_cost, ...pub } = data
     return res.status(200).json({ item: showCost ? { ...pub, unit_cost: Number(unit_cost) } : pub })
   }
 
-  if (action === 'delete') {
+  if (action === 'restore') {
+    if (!can(u, 'stock_setup')) return res.status(403).json({ message: 'Ask a manager to change stock items.' })
+    const id = req.body.id
+    if (!UUID.test(id || '')) return res.status(400).json({ message: 'Item not found.' })
+    const { data: item, error } = await db.from('inv_stock_items').update({ is_active: true }).eq('id', id).select('id, name').maybeSingle()
+    if (error) throw error
+    if (!item) return res.status(404).json({ message: 'Item not found.' })
+    await db.from('pos_audit_log').insert({ actor_id: u.sid, action: 'item_restore', meta: { id, name: item.name } })
+    return res.status(200).json({ ok: true })
+  }
+
+  if (action === 'delete' || action === 'purge') {
     if (!can(u, 'stock_setup')) return res.status(403).json({ message: 'Ask a manager to remove stock items.' })
     const id = req.body.id
     if (!UUID.test(id || '')) return res.status(400).json({ message: 'Item not found.' })
-    const { data: item } = await db.from('inv_stock_items').select('id, name').eq('id', id).maybeSingle()
+    const { data: item } = await db.from('inv_stock_items').select('id, name, is_active').eq('id', id).maybeSingle()
     if (!item) return res.status(404).json({ message: 'Item not found.' })
     const used = await Promise.all([
       db.from('inv_movements').select('id', { count: 'exact', head: true }).eq('stock_item_id', id),
@@ -96,9 +111,21 @@ export default withAuth(async (req, res) => {
       db.from('inv_recipes').select('id', { count: 'exact', head: true }).eq('output_item', id),
       db.from('inv_purchase_lines').select('purchase_id', { count: 'exact', head: true }).eq('stock_item_id', id),
       db.from('inv_dispatch_lines').select('id', { count: 'exact', head: true }).eq('stock_item_id', id),
+      db.from('inv_count_lines').select('stock_item_id', { count: 'exact', head: true }).eq('stock_item_id', id),
+      db.from('inv_productions').select('output_item', { count: 'exact', head: true }).eq('output_item', id),
+      db.from('inv_supplier_return_lines').select('stock_item_id', { count: 'exact', head: true }).eq('stock_item_id', id),
     ])
-    const [moves, dishes, inRecipes, outRecipes, purchases, deliveries] = used.map(r => r.count || 0)
-    if (moves + dishes + inRecipes + outRecipes + purchases + deliveries === 0) {
+    // A failed check must never read as "not used": deleting removes history.
+    for (const r of used) if (r.error) throw r.error
+    const [moves, dishes, inRecipes, outRecipes, purchases, deliveries, counts, productions, supplierReturns] = used.map(r => r.count || 0)
+    const history = moves + purchases + deliveries + counts + productions + supplierReturns
+    const recipes = inRecipes + outRecipes
+    if (action === 'purge') {
+      if (item.is_active) return res.status(409).json({ message: 'Archive the item first.' })
+      if (history) return res.status(409).json({ message: `"${item.name}" has stock history, so it cannot be deleted for good: past records and reports need it. It can stay archived, or be restored.` })
+      if (recipes) return res.status(409).json({ message: `"${item.name}" is used in ${recipes} recipe${recipes === 1 ? '' : 's'}. Take it out of ${recipes === 1 ? 'that recipe' : 'those recipes'} first.` })
+    }
+    if (action === 'purge' || history + recipes + dishes === 0) {
       const { error } = await db.from('inv_stock_items').delete().eq('id', id)
       if (error) throw error
       await db.from('pos_audit_log').insert({ actor_id: u.sid, action: 'item_delete', meta: { id, name: item.name } })
@@ -107,7 +134,7 @@ export default withAuth(async (req, res) => {
     const { error } = await db.from('inv_stock_items').update({ is_active: false }).eq('id', id)
     if (error) throw error
     await db.from('pos_audit_log').insert({ actor_id: u.sid, action: 'item_archive', meta: { id, name: item.name } })
-    const why = [dishes && `used by ${dishes} dish${dishes === 1 ? '' : 'es'}`, (inRecipes + outRecipes) && `in ${inRecipes + outRecipes} recipe${inRecipes + outRecipes === 1 ? '' : 's'}`, (moves || purchases || deliveries) && 'has stock history']
+    const why = [dishes && `used by ${dishes} dish${dishes === 1 ? '' : 'es'}`, recipes && `in ${recipes} recipe${recipes === 1 ? '' : 's'}`, history && 'has stock history']
       .filter(Boolean).join(', ')
     return res.status(200).json({ removed: 'archived', why })
   }
