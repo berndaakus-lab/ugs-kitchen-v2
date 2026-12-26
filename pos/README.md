@@ -16,7 +16,7 @@ The top bar has sections. The pages of the open section show as a second bar und
 | Settings | Staff · Roles · Places (`/manager/locations`: branches, kitchens, warehouse) |
 
 - A stock item can be added from where it is needed: the Purchases and Send tabs have "Add a new item", and it lands on the line straight away.
-- An item or supplier that was ever used is **archived** instead of deleted, so past records keep their names; "Show archived" brings it back.
+- An item or supplier that was ever used is **archived** instead of deleted, so past records keep their names; "Show archived" offers **Restore**, and for stock items **Delete permanently** (only without stock history or recipes).
 - Links between pages: Stock items ↔ Dish ingredients / Recipes; Purchases → Suppliers; Make food → Recipes; Low stock → that place's stock; `/store?location=…&tab=…` opens a place and tab directly.
 
 ## Walk-in flow

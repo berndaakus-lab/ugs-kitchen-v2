@@ -81,3 +81,11 @@ export async function dishStock(branchId) {
   const rows = await rpc('menu_stock', { p_branch: branchId })
   return Object.fromEntries((rows || []).map(r => [r.menu_item_id, { left: r.left, low: r.low }]))
 }
+
+// An archived item still holds its name, so say where to find it.
+export async function duplicateName(name) {
+  const { data } = await db.from('inv_stock_items').select('is_active').ilike('name', name.replace(/[\\%_]/g, '\\$&')).maybeSingle()
+  return data && !data.is_active
+    ? `"${name}" is archived. Restore it on the Stock items page (tick "Show archived") instead of adding it again.`
+    : `There is already a stock item called "${name}".`
+}

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import { Pencil, Plus, RotateCcw, Search, Trash2 } from 'lucide-react'
 import Layout, { ErrorText, Stat } from '@/components/Layout'
 import ItemModal from '@/components/ItemModal'
 import { api, ghs, useMe } from '@/lib/client'
@@ -36,7 +36,28 @@ export default function Items() {
       const r = await api('items', { method: 'POST', body: { action: 'delete', id: item.id } })
       setMsg(r.removed === 'deleted'
         ? `"${item.name}" deleted.`
-        : `"${item.name}" is ${r.why}, so it was archived instead of deleted (past records keep it). Tick "Show archived" to bring it back.`)
+        : `"${item.name}" is ${r.why}, so it was archived instead of deleted (past records keep it). Use "Restore" below to bring it back.`)
+      if (r.removed === 'archived') setArchived(true)
+      load()
+    } catch (err) { setError(err.message) }
+  }
+
+  async function restore(item) {
+    setError(''); setMsg('')
+    try {
+      await api('items', { method: 'POST', body: { action: 'restore', id: item.id } })
+      setMsg(`"${item.name}" is back in use.`)
+      load()
+    } catch (err) { setError(err.message) }
+  }
+
+  async function purge(item) {
+    const links = item.used_in_dishes ? ` It will also be removed from ${item.used_in_dishes} dish${item.used_in_dishes === 1 ? '' : 'es'}.` : ''
+    if (!confirm(`Delete "${item.name}" permanently?${links} This cannot be undone.`)) return
+    setError(''); setMsg('')
+    try {
+      await api('items', { method: 'POST', body: { action: 'purge', id: item.id } })
+      setMsg(`"${item.name}" deleted permanently.`)
       load()
     } catch (err) { setError(err.message) }
   }
@@ -102,6 +123,8 @@ export default function Items() {
                   {data.can_edit && (
                     <>
                       <button className="btn-ghost px-3 py-1.5 text-sm" onClick={() => setEditing(i)}><Pencil size={14} /> Change</button>
+                      {!i.is_active && <button className="btn-primary px-3 py-1.5 text-sm" onClick={() => restore(i)}><RotateCcw size={14} /> Restore</button>}
+                      {!i.is_active && <button className="rounded-lg px-3 py-1.5 text-sm font-semibold text-red-600 hover:bg-red-50" onClick={() => purge(i)}>Delete permanently</button>}
                       {i.is_active && <button className="rounded-lg p-2 text-red-600 hover:bg-red-50" onClick={() => remove(i)} aria-label={`Remove ${i.name}`} title="Remove"><Trash2 size={16} /></button>}
                     </>
                   )}
