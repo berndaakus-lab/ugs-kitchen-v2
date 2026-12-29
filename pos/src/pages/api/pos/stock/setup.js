@@ -1,6 +1,6 @@
 import { db, rpc } from '@/lib/supabaseAdmin'
 import { withAuth, can } from '@/lib/session'
-import { UNITS, ITEM_KINDS, duplicateName } from '@/lib/stock'
+import { UNITS, ITEM_KINDS, duplicateName, keepAtBranches } from '@/lib/stock'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -85,12 +85,16 @@ export default withAuth(async (req, res) => {
       const { error: e2 } = await db.from('inv_menu_usage')
         .insert(targets.flatMap(id => links.map(l => ({ menu_item_id: id, stock_item_id: l.stock_item_id, qty: Number(l.qty) }))))
       if (e2) throw e2
+      await keepAtBranches(links.map(l => l.stock_item_id))
     }
     return res.status(200).json({ ok: true, dishes: targets.length })
   }
 
   if (action === 'auto_link') {
     const linked = await rpc('inv_auto_link', { p_branch: branchId })
+    const { data: used, error } = await db.from('inv_menu_usage').select('stock_item_id')
+    if (error) throw error
+    await keepAtBranches([...new Set(used.map(u => u.stock_item_id))])
     return res.status(200).json({ linked })
   }
 

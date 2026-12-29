@@ -4,13 +4,14 @@ import { Pencil, Plus, RotateCcw, Search, Trash2 } from 'lucide-react'
 import Layout, { ErrorText, Stat } from '@/components/Layout'
 import ItemModal from '@/components/ItemModal'
 import { api, ghs, useMe } from '@/lib/client'
+import { PLACES, keptAt } from '@/lib/places'
 import Loader from '@/components/Loader'
 
 const ROLES = ['stock_setup', 'purchases', 'recipes']   // permissions that open this page
-const KIND_LABEL = { raw: 'Raw ingredient', prepared: 'Prepared item', cooked: 'Cooked food' }
+const KIND_COLOR = { raw: 'bg-green-100 text-green-800', prepared: 'bg-blue-100 text-blue-800', cooked: 'bg-orange-100 text-orange-800' }
 const fmt = n => Number(Number(n || 0).toFixed(2))
 
-// Every ingredient and food kept in stock: add, change, archive or delete.
+// Every ingredient and food kept in stock: add, change, archive or restore.
 export default function Items() {
   const [me] = useMe(ROLES)
   const [data, setData] = useState(null)
@@ -25,19 +26,19 @@ export default function Items() {
   useEffect(() => { if (me) load() }, [me, load])
 
   const shown = useMemo(() => (data?.items || []).filter(i =>
-    (archived || i.is_active) && (kind === 'all' || i.kind === kind) &&
+    (archived || i.is_active) && (kind === 'all' || i.category_id === kind) &&
     (!q.trim() || i.name.toLowerCase().includes(q.trim().toLowerCase()))), [data, kind, q, archived])
+  const categories = (data?.categories || []).filter(c => c.is_active)
+  const categoryName = i => data.categories.find(c => c.id === i.category_id)?.name || '—'
   const archivedCount = (data?.items || []).filter(i => !i.is_active).length
 
   async function remove(item) {
-    if (!confirm(`Remove "${item.name}"?`)) return
+    if (!confirm(`Archive "${item.name}"? You can restore it any time.`)) return
     setError(''); setMsg('')
     try {
-      const r = await api('items', { method: 'POST', body: { action: 'delete', id: item.id } })
-      setMsg(r.removed === 'deleted'
-        ? `"${item.name}" deleted.`
-        : `"${item.name}" is ${r.why}, so it was archived instead of deleted (past records keep it). Use "Restore" below to bring it back.`)
-      if (r.removed === 'archived') setArchived(true)
+      await api('items', { method: 'POST', body: { action: 'delete', id: item.id } })
+      setMsg(`"${item.name}" was archived. Use "Restore" below to bring it back.`)
+      setArchived(true)
       load()
     } catch (err) { setError(err.message) }
   }
@@ -47,17 +48,6 @@ export default function Items() {
     try {
       await api('items', { method: 'POST', body: { action: 'restore', id: item.id } })
       setMsg(`"${item.name}" is back in use.`)
-      load()
-    } catch (err) { setError(err.message) }
-  }
-
-  async function purge(item) {
-    const links = item.used_in_dishes ? ` It will also be removed from ${item.used_in_dishes} dish${item.used_in_dishes === 1 ? '' : 'es'}.` : ''
-    if (!confirm(`Delete "${item.name}" permanently?${links} This cannot be undone.`)) return
-    setError(''); setMsg('')
-    try {
-      await api('items', { method: 'POST', body: { action: 'purge', id: item.id } })
-      setMsg(`"${item.name}" deleted permanently.`)
       load()
     } catch (err) { setError(err.message) }
   }
@@ -80,7 +70,7 @@ export default function Items() {
         {data && (
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             <Stat label="All items" value={data.items.filter(i => i.is_active).length} tone="border-0 bg-gradient-to-br from-brand-dark to-[#3a2412] text-white [&_div]:text-white" />
-            {Object.entries(KIND_LABEL).map(([k, l]) => <Stat key={k} label={l + 's'} value={data.items.filter(i => i.is_active && i.kind === k).length} />)}
+            {categories.slice(0, 3).map(c => <Stat key={c.id} label={c.name} value={data.items.filter(i => i.is_active && i.category_id === c.id).length} />)}
           </div>
         )}
         {msg && <div className="rounded-xl bg-green-50 p-3 text-sm font-semibold text-green-800">{msg}</div>}
@@ -93,7 +83,7 @@ export default function Items() {
               <input className="input py-2 pl-10" placeholder="Search items" value={q} onChange={e => setQ(e.target.value)} />
             </div>
             <div className="no-scrollbar flex gap-1 overflow-x-auto">
-              {[['all', 'All'], ['raw', 'Raw'], ['prepared', 'Prepared'], ['cooked', 'Cooked']].map(([k, l]) => (
+              {[['all', 'All'], ...categories.map(c => [c.id, c.name])].map(([k, l]) => (
                 <button key={k} onClick={() => setKind(k)} className={`chip whitespace-nowrap py-1.5 ${kind === k ? 'bg-brand-dark text-white' : 'bg-brand-muted hover:bg-brand-muted/70'}`}>{l}</button>
               ))}
             </div>
@@ -107,12 +97,13 @@ export default function Items() {
               {shown.map(i => (
                 <div key={i.id} className="-mx-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl px-2 py-3 hover:bg-brand-cream/60">
                   <div className="min-w-0 flex-1">
-                    <b className="text-[15px]">{i.name}</b> <span className={`ml-1 rounded-full px-2 py-0.5 text-[11px] font-bold ${i.kind === 'raw' ? 'bg-green-100 text-green-800' : i.kind === 'prepared' ? 'bg-blue-100 text-blue-800' : 'bg-orange-100 text-orange-800'}`}>{KIND_LABEL[i.kind]}</span>{!i.is_active && <span className="ml-1 text-xs font-bold text-red-600">archived</span>}
+                    <b className="text-[15px]">{i.name}</b> <span className={`ml-1 rounded-full px-2 py-0.5 text-[11px] font-bold ${KIND_COLOR[i.kind]}`}>{categoryName(i)}</span>{!i.is_active && <span className="ml-1 text-xs font-bold text-red-600">archived</span>}
                     <div className="text-xs text-gray-500">
-                      {KIND_LABEL[i.kind]} · per {i.unit}
+                      per {i.unit}
                       {i.batch_yield ? ` · ${i.batch_label || '1 batch'} = ${fmt(i.batch_yield)} ${i.unit}s` : ''}
                       {` · warn at ${fmt(i.low_level)}`}
                       {i.unit_cost !== undefined && ` · ${ghs(i.unit_cost)}/${i.unit}`}
+                      {` · kept at: ${PLACES.filter(([k]) => keptAt(i, k)).map(([, l]) => l.split(' (')[0]).join(', ')}`}
                     </div>
                     <div className="text-xs text-gray-500">
                       In stock everywhere: {fmt(i.in_stock)} {i.unit}
@@ -124,8 +115,7 @@ export default function Items() {
                     <>
                       <button className="btn-ghost px-3 py-1.5 text-sm" onClick={() => setEditing(i)}><Pencil size={14} /> Change</button>
                       {!i.is_active && <button className="btn-primary px-3 py-1.5 text-sm" onClick={() => restore(i)}><RotateCcw size={14} /> Restore</button>}
-                      {!i.is_active && <button className="rounded-lg px-3 py-1.5 text-sm font-semibold text-red-600 hover:bg-red-50" onClick={() => purge(i)}>Delete permanently</button>}
-                      {i.is_active && <button className="rounded-lg p-2 text-red-600 hover:bg-red-50" onClick={() => remove(i)} aria-label={`Remove ${i.name}`} title="Remove"><Trash2 size={16} /></button>}
+                      {i.is_active && <button className="rounded-lg p-2 text-red-600 hover:bg-red-50" onClick={() => remove(i)} aria-label={`Archive ${i.name}`} title="Archive"><Trash2 size={16} /></button>}
                     </>
                   )}
                 </div>
@@ -136,8 +126,8 @@ export default function Items() {
         </div>
       </div>
       {editing && data && (
-        <ItemModal item={editing} units={data.units} showCost={data.show_cost} defaultKind={kind === 'all' ? 'raw' : kind}
-          onClose={() => setEditing(null)}
+        <ItemModal item={editing.id ? editing : { category_id: categories.find(c => c.id === kind)?.id }} units={data.units} showCost={data.show_cost} defaultKind={categories.find(c => c.id === kind)?.kind || 'raw'}
+          onClose={() => { setEditing(null); load() }}
           onSaved={it => { setEditing(null); setMsg(`"${it.name}" saved.`); load() }} />
       )}
     </Layout>

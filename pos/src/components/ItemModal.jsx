@@ -1,8 +1,12 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Modal, ErrorText } from '@/components/Layout'
 import { api } from '@/lib/client'
+import { Plus, X } from 'lucide-react'
+import { PLACES } from '@/lib/places'
 
-const KINDS = [['raw', 'Raw ingredient', 'bought, e.g. rice, oil, raw chicken'], ['prepared', 'Prepared item', 'made at the central kitchen'], ['cooked', 'Cooked food', 'what branches sell from']]
+const KINDS = [['raw', 'bought in, e.g. rice, oil, raw chicken'], ['prepared', 'made at the central kitchen'], ['cooked', 'ready food that branches sell']]
+// Where a new item is kept until someone ticks otherwise.
+const DEFAULT_PLACES = { raw: ['warehouse', 'central', 'satellite'], prepared: ['warehouse', 'central', 'satellite'], cooked: ['satellite', 'branch'] }
 export const ALL_UNITS = ['plate', 'piece', 'pack', 'portion', 'scoop', 'can', 'kg', 'litre', 'bottle', 'bag', 'crate', 'tin', 'cylinder']
 
 // One form to add or change a stock item, used on Stock items, Dish
@@ -11,15 +15,60 @@ export const ALL_UNITS = ['plate', 'piece', 'pack', 'portion', 'scoop', 'can', '
 export default function ItemModal({ item = {}, units = ALL_UNITS, showCost, defaultKind = 'cooked', onClose, onSaved }) {
   const [f, setF] = useState({
     unit: defaultKind === 'raw' ? 'kg' : 'plate', low_level: 5, is_active: true, kind: defaultKind,
+    places: DEFAULT_PLACES[item.kind || defaultKind],
     ...item, unit_cost: item.unit_cost ?? '', batch_yield: item.batch_yield ?? '', batch_label: item.batch_label ?? '',
   })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const set = patch => setF(v => ({ ...v, ...patch }))
+  const [categories, setCategories] = useState([])
+  const [canManage, setCanManage] = useState(false)
+  const [newCat, setNewCat] = useState(null)   // {name, kind} while adding one
+  const [placesTouched, setPlacesTouched] = useState(!!item.id)
+
+  // Choosing a category also sets the usual places for a new item.
+  const pick = c => set({ category_id: c.id, kind: c.kind, ...(placesTouched ? {} : { places: DEFAULT_PLACES[c.kind] }) })
+
+  useEffect(() => {
+    api('items').then(r => {
+      setCategories(r.categories)
+      setCanManage(r.can_edit)
+      setF(v => (v.category_id ? v : { ...v, category_id: r.categories.find(c => c.is_active && c.kind === v.kind)?.id }))
+    }).catch(e => setError(e.message))
+  }, [])
+
+  async function addCategory() {
+    setBusy(true); setError('')
+    try {
+      const { category } = await api('items', { method: 'POST', body: { action: 'category_add', ...newCat } })
+      setCategories(cs => [...cs.filter(c => c.id !== category.id), category])
+      pick(category)
+      setNewCat(null)
+    } catch (err) { setError(err.message) }
+    setBusy(false)
+  }
+
+  async function deleteCategory(cat) {
+    if (!confirm(`Delete the category "${cat.name}"?`)) return
+    setBusy(true); setError('')
+    try {
+      await api('items', { method: 'POST', body: { action: 'category_delete', id: cat.id } })
+      const rest = categories.map(c => (c.id === cat.id ? { ...c, is_active: false } : c))
+      setCategories(rest)
+      if (f.category_id === cat.id) pick(rest.find(c => c.is_active))
+    } catch (err) { setError(err.message) }
+    setBusy(false)
+  }
+
+  const togglePlace = key => {
+    setPlacesTouched(true)
+    set({ places: f.places.includes(key) ? f.places.filter(p => p !== key) : [...f.places, key] })
+  }
 
   async function save(e) {
     e.preventDefault()
     e.stopPropagation()
+    if (newCat) return addCategory()
     setBusy(true); setError('')
     try {
       const { item: saved } = await api('items', { method: 'POST', body: { action: 'save', item: f } })
@@ -36,15 +85,45 @@ export default function ItemModal({ item = {}, units = ALL_UNITS, showCost, defa
           <input className="input mt-1 py-2" placeholder="e.g. Raw chicken, Jollof rice" value={f.name || ''} onChange={e => set({ name: e.target.value })} autoFocus />
         </label>
         <div>
-          <div className="mb-1 text-sm font-semibold">What is it?</div>
-          <div className="grid gap-2 sm:grid-cols-3">
-            {KINDS.map(([k, l, hint]) => (
-              <button type="button" key={k} onClick={() => set({ kind: k })}
-                className={`rounded-xl border p-2 text-left text-sm ${f.kind === k ? 'border-brand-dark bg-brand-dark text-white' : 'border-brand-muted'}`}>
-                <b className="block">{l}</b><span className={`text-xs ${f.kind === k ? 'text-white/70' : 'text-gray-500'}`}>{hint}</span>
+          <div className="mb-1 text-sm font-semibold">Category</div>
+          <div className="flex flex-wrap gap-2">
+            {categories.filter(c => c.is_active || c.id === f.category_id).map(c => (
+              <span key={c.id} className={`flex items-center rounded-xl border text-sm ${f.category_id === c.id ? 'border-brand-dark bg-brand-dark text-white' : 'border-brand-muted'}`}>
+                <button type="button" className="px-3 py-1.5 font-bold" onClick={() => pick(c)}>{c.name}</button>
+                {canManage && c.is_active && (
+                  <button type="button" className="py-1.5 pr-2 opacity-60 hover:opacity-100" disabled={busy} onClick={() => deleteCategory(c)} aria-label={`Delete category ${c.name}`} title="Delete category"><X size={14} /></button>
+                )}
+              </span>
+            ))}
+            {canManage && !newCat && (
+              <button type="button" className="rounded-xl border border-dashed border-brand-muted px-3 py-1.5 text-sm font-semibold text-brand-brown" onClick={() => setNewCat({ name: '', kind: 'raw' })}>
+                <Plus size={14} className="inline" /> New category
               </button>
+            )}
+          </div>
+          {newCat && (
+            <div className="mt-2 space-y-2 rounded-xl border border-gray-200 p-3">
+              <input className="input py-2" placeholder="Name, e.g. Drinks" autoFocus value={newCat.name} onChange={e => setNewCat(n => ({ ...n, name: e.target.value }))} />
+              <select className="input py-2" value={newCat.kind} onChange={e => setNewCat(n => ({ ...n, kind: e.target.value }))}>
+                {KINDS.map(([k, hint]) => <option key={k} value={k}>Items are {hint}</option>)}
+              </select>
+              <div className="flex gap-2">
+                <button type="button" className="btn-ghost flex-1 py-2" onClick={() => setNewCat(null)}>Cancel</button>
+                <button type="button" className="btn-primary flex-1 py-2" disabled={busy || !newCat.name.trim()} onClick={addCategory}>Add category</button>
+              </div>
+            </div>
+          )}
+        </div>
+        <div>
+          <div className="mb-1 text-sm font-semibold">Where is it kept?</div>
+          <div className="grid gap-1 sm:grid-cols-2">
+            {PLACES.map(([key, label]) => (
+              <label key={key} className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={f.places.includes(key)} onChange={() => togglePlace(key)} /> {label}
+              </label>
             ))}
           </div>
+          <p className="mt-1 text-xs text-gray-500">It only shows at these places. Stock moves warehouse → kitchen → branch, so tick every stop on the way.</p>
         </div>
         <label className="block text-sm font-semibold">Counted in
           <select className="input mt-1 py-2" value={f.unit} onChange={e => set({ unit: e.target.value })}>
@@ -72,7 +151,7 @@ export default function ItemModal({ item = {}, units = ALL_UNITS, showCost, defa
           </label>
         )}
         <ErrorText>{error}</ErrorText>
-        <button className="btn-primary w-full" disabled={busy || !String(f.name || '').trim()}>{busy ? 'Saving…' : 'Save'}</button>
+        <button className="btn-primary w-full" disabled={busy || !!newCat || !f.places.length || !String(f.name || '').trim()}>{busy ? 'Saving…' : 'Save'}</button>
       </form>
     </Modal>
   )

@@ -4,6 +4,7 @@ import { useRouter } from 'next/router'
 import { ChefHat, PackageCheck, Plus, Send, ShoppingCart, Trash2 } from 'lucide-react'
 import ItemModal from '@/components/ItemModal'
 import Layout, { ErrorText, Modal } from '@/components/Layout'
+import { keptAt } from '@/lib/places'
 import { api, can, dateTime, ghs, time, useMe } from '@/lib/client'
 import Loader from '@/components/Loader'
 
@@ -259,9 +260,9 @@ function Produce({ data, onDone }) {
   )
 }
 
-function ItemLines({ items, lines, setLines, withCost, onHand, onNewItem }) {
+function ItemLines({ items, lines, setLines, withCost, onHand, onNewItem, canPick }) {
   const byId = Object.fromEntries(items.map(i => [i.id, i]))
-  const unused = items.filter(i => !lines.some(l => l.stock_item_id === i.id))
+  const unused = items.filter(i => (!canPick || canPick(i)) && !lines.some(l => l.stock_item_id === i.id))
   const set = (i, patch) => setLines(ls => ls.map((l, n) => (n === i ? { ...l, ...patch } : l)))
   return (
     <div className="space-y-2">
@@ -328,6 +329,9 @@ function SendForm({ data, me, onDone }) {
   const [msg, setMsg] = useState('')
   const [error, setError] = useState('')
   const onHand = Object.fromEntries(data.stock.map(s => [s.id, s.on_hand]))
+  // Only what is kept at the chosen destination can be sent there.
+  const toKind = data.destinations.find(d => d.id === to)?.kind
+  const canPick = i => !toKind || keptAt(i, toKind)
 
   async function send(e) {
     e.preventDefault()
@@ -345,11 +349,15 @@ function SendForm({ data, me, onDone }) {
       <form onSubmit={send} className="card space-y-3">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="flex items-center gap-2 text-lg font-black"><Send size={18} /> Send to</h2>
-          <select className="input w-auto py-2 text-base" value={to} onChange={e => setTo(e.target.value)}>
+          <select className="input w-auto py-2 text-base" value={to} onChange={e => {
+            const kind = data.destinations.find(d => d.id === e.target.value)?.kind
+            setTo(e.target.value)
+            setLines(ls => ls.filter(l => { const it = data.stock.find(x => x.id === l.stock_item_id); return !it || keptAt(it, kind) }))
+          }}>
             {data.destinations.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
           </select>
         </div>
-        <ItemLines items={data.stock} lines={lines} setLines={setLines} onHand={onHand} onNewItem={quick.onNewItem} />
+        <ItemLines canPick={canPick} items={data.stock} lines={lines} setLines={setLines} onHand={onHand} onNewItem={quick.onNewItem} />
         <input className="input" placeholder="Note (optional)" value={note} onChange={e => setNote(e.target.value)} />
         {msg && <p className="text-sm font-semibold text-green-700">{msg}</p>}
         <ErrorText>{error}</ErrorText>

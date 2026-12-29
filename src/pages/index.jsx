@@ -101,7 +101,7 @@ export default function Home() {
   }, [currentBranch])
 
   // Branch stock (POS Module 2): how many of each tracked dish are left.
-  // Sold-out dishes are hidden; low ones say "Only X left". Dishes the shop
+  // Sold-out dishes show as "Out of Stock"; low ones say "Only X left". Dishes the shop
   // doesn't track aren't in the list and show as normal. Re-checked every minute.
   const [stock, setStock] = useState({})
   useEffect(() => {
@@ -118,8 +118,11 @@ export default function Home() {
   }, [currentBranch])
 
   const shownItems = menuItems
-    .filter(i => !(stock[i.id] && stock[i.id].left <= 0))
-    .map(i => (stock[i.id] ? { ...i, stock_left: stock[i.id].left, stock_low: stock[i.id].low } : i))
+    .map(i => {
+      const s = stock[i.id]
+      if (!s) return i
+      return { ...i, stock_left: s.left, stock_low: s.low, is_available: i.is_available && s.left > 0 }
+    })
 
   function handlePaymentSuccess(order) {
     setPaidOrder(order)

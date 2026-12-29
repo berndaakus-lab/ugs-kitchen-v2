@@ -1,4 +1,5 @@
-import { rpc } from '@/lib/supabaseAdmin'
+import { keptAt } from '@/lib/places'
+import { db, rpc } from '@/lib/supabaseAdmin'
 import { withAuth, can, shiftMissing } from '@/lib/session'
 import { storeFor } from '@/lib/store'
 import { sendPendingAlerts } from '@/lib/alerts'
@@ -37,6 +38,12 @@ export default withAuth(async (req, res) => {
   let result
 
   if (b.action === 'send') {
+    const [{ data: to }, { data: items }] = await Promise.all([
+      db.from('inv_locations').select('kind, name').eq('id', b.to).maybeSingle(),
+      db.from('inv_stock_items').select('name, places').in('id', (b.lines || []).map(l => l.stock_item_id)),
+    ])
+    const wrong = to ? (items || []).filter(i => !keptAt(i, to.kind)) : []
+    if (wrong.length) return res.status(409).json({ message: `${wrong.map(i => i.name).join(', ')} ${wrong.length === 1 ? 'is' : 'are'} not set to be kept at ${to.name}. Change that on the Stock items page.` })
     result = { id: await rpc('inv_send', { p_from: loc.id, p_to: b.to, p_lines: b.lines || [], p_staff: sid, p_note: note }) }
   } else if (b.action === 'return') {
     if (!note) return res.status(400).json({ message: 'Give a reason for the return.' })
