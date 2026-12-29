@@ -3,6 +3,7 @@
 // (inv_move in pos_010). Here they are sent by SMS: right after stock actions
 // and sales, and once a day with a summary of everything that is low.
 import { db } from './supabaseAdmin'
+import { shownAt } from './places'
 import { sendSMS, toInternational } from './sms'
 
 const ownerPhones = () => (process.env.ALERT_PHONES || process.env.OWNER_PHONES || '')
@@ -49,7 +50,7 @@ export async function sendPendingAlerts() {
 export async function lowStockNow() {
   const [{ data: balances }, { data: items }, { data: levels }, { data: locations }] = await Promise.all([
     db.from('inv_balances').select('location_id, stock_item_id, on_hand'),
-    db.from('inv_stock_items').select('id, name, unit, low_level').eq('is_active', true),
+    db.from('inv_stock_items').select('id, name, unit, low_level, places').eq('is_active', true),
     db.from('inv_levels').select('location_id, stock_item_id, reorder_level'),
     db.from('inv_locations').select('id, name, kind, is_active, alert_phones, sort').eq('is_active', true).order('sort').order('name'),
   ])
@@ -59,7 +60,7 @@ export async function lowStockNow() {
   for (const b of balances || []) {
     const i = item[b.stock_item_id]
     const place = byLoc[b.location_id]
-    if (!i || !place) continue
+    if (!i || !place || !shownAt(i, place.kind, b.on_hand)) continue
     const level = lvl[`${b.location_id}:${b.stock_item_id}`] ?? Number(i.low_level)
     if (Number(b.on_hand) <= level) place.low.push({ name: i.name, unit: i.unit, on_hand: Number(b.on_hand), level })
   }

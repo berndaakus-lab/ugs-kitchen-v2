@@ -2,6 +2,7 @@
 // satellite kitchens ("stores"). Tables and functions: migrations/pos_010_warehouse_kitchens.sql.
 import { db, staffNames } from './supabaseAdmin'
 import { can } from './permissions'
+import { shownAt } from './places'
 
 export const STORE_KINDS = ['warehouse', 'central', 'satellite']
 export const KIND_LABEL = { warehouse: 'Warehouse', central: 'Central kitchen', satellite: 'Satellite kitchen', branch: 'Branch' }
@@ -64,12 +65,12 @@ export async function storeSummary(loc, user) {
   }
   const showCost = can(user, 'food_cost', 'purchases')
   const stock = items.data
-    .filter(i => onHand[i.id] != null || i.kind !== 'cooked' || loc.kind === 'satellite')
+    .filter(i => shownAt(i, loc.kind, onHand[i.id]))
     .map(i => {
       const on = onHand[i.id] ?? 0
       const lvl = level[i.id] ?? Number(i.low_level)
       return {
-        id: i.id, name: i.name, unit: i.unit, kind: i.kind, batch_label: i.batch_label, batch_yield: i.batch_yield,
+        id: i.id, name: i.name, unit: i.unit, kind: i.kind, places: i.places, batch_label: i.batch_label, batch_yield: i.batch_yield,
         unit_cost: showCost ? Number(i.unit_cost) : undefined,
         on_hand: on, level: lvl, status: on <= 0 ? 'out' : on <= lvl ? 'low' : 'ok', today: today[i.id] || { in: 0, out: 0 },
       }

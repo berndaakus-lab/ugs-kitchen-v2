@@ -1,6 +1,7 @@
 // Server-only helpers for branch stock (Module 2). Tables and functions are
 // in migrations/pos_007_branch_stock.sql.
 import { db, rpc, staffNames } from './supabaseAdmin'
+import { shownAt } from './places'
 
 export const UNITS = ['plate', 'piece', 'pack', 'portion', 'scoop', 'can', 'kg', 'litre', 'bottle', 'bag', 'crate', 'tin', 'cylinder']
 export const ITEM_KINDS = ['raw', 'prepared', 'cooked']
@@ -32,7 +33,7 @@ export async function branchLevels(branchId) {
     else if (m.kind === 'sale_void' || m.kind === 'online_cancel') t.returned += q
     else t.adjusted += q   // count_adjust, waste, manual
   }
-  return items.map(i => {
+  return items.filter(i => shownAt(i, 'branch', onHand[i.id])).map(i => {
     const on = onHand[i.id] ?? 0
     return {
       ...i,
@@ -88,4 +89,15 @@ export async function duplicateName(name) {
   return data && !data.is_active
     ? `"${name}" is archived. Restore it on the Stock items page (tick "Show archived") instead of adding it again.`
     : `There is already a stock item called "${name}".`
+}
+
+// A dish that uses an item means branches keep it.
+export async function keepAtBranches(ids) {
+  if (!ids.length) return
+  const { data, error } = await db.from('inv_stock_items').select('id, places').in('id', ids)
+  if (error) throw error
+  for (const i of data.filter(i => i.places && !i.places.includes('branch'))) {
+    const { error: e } = await db.from('inv_stock_items').update({ places: [...i.places, 'branch'] }).eq('id', i.id)
+    if (e) throw e
+  }
 }

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { Link2, Plus, Search, Trash2, Wand2, X } from 'lucide-react'
+import { Link2, Plus, Search, Trash2, Unlink, Wand2, X } from 'lucide-react'
 import Layout, { ErrorText, Modal } from '@/components/Layout'
 import { api, ghs, useMe } from '@/lib/client'
 import Loader from '@/components/Loader'
@@ -34,6 +34,17 @@ export default function StockSetup() {
     } catch (err) {
       setError(err.message)
     }
+  }
+
+  async function unlink(dish) {
+    const everywhere = me.user.scopeAll
+    if (!confirm(`Unlink "${dish.name}" from its stock${everywhere ? ' at every branch' : ''}? It will no longer be tracked and will always sell.`)) return
+    setError(''); setMsg('')
+    try {
+      await api('stock/setup', { method: 'POST', body: { action: 'set_links', menu_item_id: dish.id, all_branches: everywhere, links: [] } })
+      setMsg(`"${dish.name}" unlinked.`)
+      load()
+    } catch (err) { setError(err.message) }
   }
 
   const untracked = data?.dishes.filter(d => !d.links.length).length ?? 0
@@ -98,6 +109,9 @@ export default function StockSetup() {
                         : <i className="text-gray-400">not tracked</i>}
                     </span>
                     <button className="text-xs font-semibold text-brand-brown" onClick={() => setEditingDish(d)}><Link2 size={12} className="inline" /> Links</button>
+                    {d.links.length > 0 && (
+                      <button className="text-xs font-semibold text-red-600" onClick={() => unlink(d)}><Unlink size={12} className="inline" /> Unlink</button>
+                    )}
                   </div>
                 ))}
               </div>
