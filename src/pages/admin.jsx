@@ -1381,7 +1381,7 @@ export default function AdminPage() {
       <div className="min-h-screen bg-brand-cream">
         {/* Header */}
         <header className="sticky top-0 z-30 bg-white border-b border-brand-muted shadow-sm">
-          <div className="max-w-lg mx-auto flex items-center justify-between px-4 h-[60px]">
+          <div className="max-w-6xl mx-auto flex items-center justify-between px-4 sm:px-6 h-[60px]">
             <div>
               <p className="font-extrabold text-brand-dark leading-tight">Kitchen Admin</p>
               <p className="text-[11px] text-gray-400">UGs Kitchen · Owner Dashboard</p>
@@ -1404,7 +1404,7 @@ export default function AdminPage() {
         </header>
 
         {/* Role badge */}
-        <div className="max-w-lg mx-auto px-4 pt-2">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-2">
           <span className={`inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full
             ${isAdmin ? 'bg-brand-orange/10 text-brand-orange' : 'bg-blue-50 text-blue-600'}`}>
             {isAdmin ? <ShieldCheck size={11} /> : <Users size={11} />}
@@ -1413,7 +1413,7 @@ export default function AdminPage() {
         </div>
 
         {/* Tab switcher */}
-        <div className="max-w-lg mx-auto px-4 pt-2 flex gap-2 overflow-x-auto no-scrollbar">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-2 flex gap-2 overflow-x-auto no-scrollbar">
           <button
             onClick={() => setActiveTab('orders')}
             hidden={!canOrders}
@@ -1474,17 +1474,17 @@ export default function AdminPage() {
           )}
         </div>
 
-        <div className="max-w-lg mx-auto px-4 py-5 space-y-5">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-5 space-y-5">
 
           {/* ── REVIEWS TAB ─────────────────────────────────── */}
           {activeTab === 'reviews' && may('reviews') && (
-            <div className="space-y-3">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 items-start">
               {reviewsLoading ? (
                 [...Array(3)].map((_, i) => (
                   <div key={i} className="bg-white rounded-2xl h-24 animate-pulse" />
                 ))
               ) : reviews.length === 0 ? (
-                <div className="text-center py-16">
+                <div className="col-span-full text-center py-16">
                   <Star size={40} className="text-gray-200 mx-auto mb-3" />
                   <p className="text-gray-400 font-semibold">No reviews yet</p>
                 </div>
@@ -1766,7 +1766,7 @@ export default function AdminPage() {
           )}
 
           {/* Stats */}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <StatCard
               icon={<ShoppingBag size={18} />}
               label="Total Orders"
@@ -1833,7 +1833,7 @@ export default function AdminPage() {
               </div>
             )
           ) : (
-            <div className="space-y-3">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 items-start">
               {filtered.slice(0, visibleOrders).map(order => (
                 <button
                   key={order.id}
@@ -1870,7 +1870,7 @@ export default function AdminPage() {
               {filtered.length > visibleOrders && (
                 <button
                   onClick={() => setVisibleOrders(n => n + 100)}
-                  className="w-full bg-white border-2 border-gray-200 text-brand-dark text-sm font-bold rounded-xl py-3"
+                  className="col-span-full w-full bg-white border-2 border-gray-200 text-brand-dark text-sm font-bold rounded-xl py-3"
                 >
                   Show more ({filtered.length - visibleOrders} left)
                 </button>
@@ -1966,7 +1966,7 @@ export default function AdminPage() {
                   <p className="text-gray-400 font-semibold">No menu items</p>
                 </div>
               ) : (
-                <div className="space-y-2">
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 items-start">
                   {menuItems.map(item => (
                     <div key={item.id} className="bg-white rounded-2xl p-4 border border-brand-muted shadow-sm">
                       <div className="flex items-start gap-3">
@@ -2060,7 +2060,7 @@ export default function AdminPage() {
 
               {/* Add / Edit promo form */}
               {promoForm ? (
-                <div className="bg-white rounded-2xl p-5 border border-brand-muted shadow-sm space-y-4">
+                <div className="w-full max-w-2xl mx-auto bg-white rounded-2xl p-5 border border-brand-muted shadow-sm space-y-4">
                   <h3 className="font-extrabold text-brand-dark">{promoForm.id ? 'Edit Promo' : 'New Promo'}</h3>
 
                   <div>
@@ -2196,7 +2196,7 @@ export default function AdminPage() {
                   <p className="text-gray-400 text-xs mt-1">Create one to show a banner to customers</p>
                 </div>
               ) : (
-                <div className="space-y-3">
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 items-start">
                   {promos.map(promo => (
                     <div key={promo.id} className={`bg-white rounded-2xl border shadow-sm overflow-hidden ${promo.active ? 'border-green-200' : 'border-brand-muted'}`}>
                       {promo.image && (
@@ -2258,7 +2258,7 @@ export default function AdminPage() {
             <div className="space-y-4">
 
               {branchForm ? (
-                <div className="bg-white rounded-2xl p-5 border border-brand-muted shadow-sm space-y-4">
+                <div className="w-full max-w-2xl mx-auto bg-white rounded-2xl p-5 border border-brand-muted shadow-sm space-y-4">
                   <h3 className="font-extrabold text-brand-dark">{branchForm.id ? 'Edit Branch' : 'New Branch'}</h3>
 
                   <div>
@@ -2444,7 +2444,7 @@ export default function AdminPage() {
                   <p className="text-gray-400 font-semibold">No branches yet</p>
                 </div>
               ) : (
-                <div className="space-y-3">
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 items-start">
                   {branches.map(branch => (
                     <div key={branch.id} className={`bg-white rounded-2xl p-4 border shadow-sm ${branch.is_active ? 'border-green-200' : 'border-brand-muted opacity-60'}`}>
                       <div className="flex items-start justify-between gap-3">
@@ -2575,7 +2575,7 @@ function WebStaffTab() {
       )}
       {error && <p className="text-red-500 text-sm font-semibold bg-red-50 rounded-xl px-4 py-3">{error}</p>}
       {!staff && !error && <p className="text-center text-sm text-gray-400 py-6">Loading…</p>}
-      <div className="space-y-2">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 items-start">
         {shown.map(s => (
           <div key={s.id} className="bg-white rounded-2xl p-4 shadow-sm flex items-center gap-3">
             <div className="flex-1 min-w-0">
@@ -2593,7 +2593,7 @@ function WebStaffTab() {
             )}
           </div>
         ))}
-        {staff && !shown.length && <p className="text-center text-sm text-gray-400 py-6">No staff yet.</p>}
+        {staff && !shown.length && <p className="col-span-full text-center text-sm text-gray-400 py-6">No staff yet.</p>}
       </div>
     </div>
   )

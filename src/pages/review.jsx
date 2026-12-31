@@ -200,7 +200,7 @@ export default function ReviewPage() {
 
       <div className="min-h-screen bg-brand-cream">
         <header className="sticky top-0 z-10 bg-brand-cream/95 backdrop-blur border-b border-brand-muted">
-          <div className="max-w-lg mx-auto flex items-center gap-3 px-4 h-[60px]">
+          <div className="max-w-6xl mx-auto flex items-center gap-3 px-4 sm:px-6 h-[60px]">
             <Link href="/" className="w-9 h-9 rounded-xl bg-brand-muted flex items-center justify-center">
               <ArrowLeft size={18} />
             </Link>
@@ -211,7 +211,7 @@ export default function ReviewPage() {
           </div>
         </header>
 
-        <div className="max-w-lg mx-auto px-4 py-8">
+        <div className="max-w-2xl mx-auto px-4 py-8">
           <div className="text-center mb-8">
             <img src="/logo-ugs.jpeg" alt="UGs Kitchen" className="w-16 h-16 object-contain mx-auto mb-4" />
             <h1 className="text-2xl font-extrabold text-brand-dark mb-1">How was your meal? 😋</h1>

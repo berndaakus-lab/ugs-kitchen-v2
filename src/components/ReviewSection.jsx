@@ -75,7 +75,7 @@ export default function ReviewSection() {
   if (!loading && reviews.length === 0) return null
 
   return (
-    <section className="max-w-lg mx-auto px-4 py-6">
+    <section className="max-w-6xl mx-auto px-4 sm:px-6 py-6">
       <div className="mb-4">
         <h2 className="text-lg font-extrabold text-brand-dark flex items-center gap-2">
           <MessageSquare size={18} className="text-brand-orange" />
