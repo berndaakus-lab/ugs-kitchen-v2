@@ -59,13 +59,13 @@ export default function PromoBanner() {
   if (!promo || !visible) return null
 
   return (
-    <div className="max-w-lg mx-auto px-4 pt-4 pb-1">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-4 pb-1">
       <div className="relative overflow-hidden rounded-3xl shadow-lg"
         style={{ background: 'linear-gradient(135deg, #F38F1D 0%, #c0622a 60%, #7B4A2B 100%)' }}
       >
         {/* Promo image */}
         {promo.image && (
-          <div className="relative h-44 w-full">
+          <div className="relative h-44 md:h-72 w-full">
             <img src={promo.image} alt={promo.title} className="w-full h-full object-cover" />
             <div className="absolute inset-0" style={{ background: 'linear-gradient(to top, rgba(0,0,0,0.60) 0%, transparent 55%)' }} />
           </div>

@@ -142,7 +142,7 @@ export default function Home() {
       <div className="min-h-screen bg-brand-cream">
         {/* Top nav */}
         <header className="sticky top-0 z-30 bg-brand-cream/95 backdrop-blur border-b border-brand-muted">
-          <div className="max-w-lg mx-auto flex items-center justify-between px-4 h-[60px]">
+          <div className="max-w-6xl mx-auto flex items-center justify-between px-4 sm:px-6 h-[60px]">
             <div className="flex items-center gap-2">
               <img src="/logo-ugs.jpeg" alt="UGs Kitchen" className="w-9 h-9 object-contain rounded-xl flex-shrink-0" />
               <div>
@@ -238,12 +238,12 @@ export default function Home() {
         </header>
 
         {/* Hero banner */}
-        <div className="max-w-lg mx-auto px-4 pt-4 pb-2">
-          <div className="bg-gradient-to-r from-brand-orange to-brand-brown rounded-2xl px-5 py-4 text-white">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-4 pb-2">
+          <div className="bg-gradient-to-r from-brand-orange to-brand-brown rounded-2xl px-5 py-4 md:px-10 md:py-12 text-white">
             <p className="text-xs font-bold uppercase tracking-widest opacity-80 mb-0.5">
               {currentBranch?.name ?? 'Order Now'}
             </p>
-            <h1 className="text-2xl font-extrabold leading-tight">
+            <h1 className="text-2xl md:text-4xl font-extrabold leading-tight">
               Freshly Cooked,<br />Fast Delivered
             </h1>
             <p className="text-sm opacity-90 mt-1">
@@ -258,7 +258,7 @@ export default function Home() {
 
         {/* Out-of-service banner */}
         {!branchOpen && (
-          <div className="max-w-lg mx-auto px-4 py-3">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3">
             <div className="bg-red-50 border border-red-200 rounded-2xl px-5 py-4 text-center">
               <p className="text-2xl mb-1">🔒</p>
               <p className="font-extrabold text-red-700 text-lg">We are currently closed</p>
@@ -275,7 +275,7 @@ export default function Home() {
         )}
 
         {/* Menu */}
-        <main className="max-w-lg mx-auto">
+        <main className="max-w-6xl mx-auto sm:px-2">
           <MenuGrid
             menuItems={shownItems}
             categories={categories}

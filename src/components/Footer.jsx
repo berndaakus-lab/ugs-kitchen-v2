@@ -18,7 +18,7 @@ export default function Footer() {
 
   return (
     <footer className="bg-brand-dark text-white mt-12">
-      <div className="max-w-lg mx-auto px-5 py-8 flex flex-col items-center gap-5">
+      <div className="max-w-6xl mx-auto px-5 sm:px-6 py-8 flex flex-col items-center gap-5">
 
         {/* Logo + tagline */}
         <div className="flex flex-col items-center gap-1 text-center">

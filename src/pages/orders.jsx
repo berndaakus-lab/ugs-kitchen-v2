@@ -179,7 +179,7 @@ export default function OrdersPage() {
 
       <div className="min-h-screen bg-brand-cream">
         <header className="sticky top-0 z-30 bg-brand-cream/95 backdrop-blur border-b border-brand-muted">
-          <div className="max-w-lg mx-auto flex items-center gap-3 px-4 h-[60px]">
+          <div className="max-w-6xl mx-auto flex items-center gap-3 px-4 sm:px-6 h-[60px]">
             <Link href="/" className="w-9 h-9 flex items-center justify-center rounded-full bg-brand-muted">
               <ArrowLeft size={18} />
             </Link>
@@ -190,9 +190,9 @@ export default function OrdersPage() {
           </div>
         </header>
 
-        <main className="max-w-lg mx-auto px-4 py-5 space-y-4">
+        <main className="max-w-6xl mx-auto px-4 sm:px-6 py-5 grid gap-4 md:grid-cols-2 lg:grid-cols-3 items-start">
           {orders.length === 0 ? (
-            <div className="text-center py-20">
+            <div className="col-span-full text-center py-20">
               <ShoppingBag size={48} className="mx-auto text-gray-300 mb-4" />
               <p className="font-bold text-gray-400 text-lg">No orders yet</p>
               <p className="text-sm text-gray-400 mt-1">Your order history will appear here.</p>

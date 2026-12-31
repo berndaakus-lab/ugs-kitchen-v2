@@ -147,7 +147,7 @@ export default function ProfilePage() {
       <div className="min-h-screen bg-brand-cream">
         {/* Header */}
         <header className="sticky top-0 z-30 bg-brand-cream/95 backdrop-blur border-b border-brand-muted">
-          <div className="max-w-lg mx-auto flex items-center gap-3 px-4 h-[60px]">
+          <div className="max-w-6xl mx-auto flex items-center gap-3 px-4 sm:px-6 h-[60px]">
             <Link href="/" className="w-9 h-9 flex items-center justify-center rounded-full bg-brand-muted">
               <ArrowLeft size={18} />
             </Link>
@@ -155,7 +155,7 @@ export default function ProfilePage() {
           </div>
         </header>
 
-        <main className="max-w-lg mx-auto px-4 py-6 space-y-5">
+        <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 grid gap-5 md:grid-cols-2 items-start">
 
           {/* Avatar section */}
           <div className="bg-white rounded-2xl shadow-sm border border-brand-muted p-6 flex flex-col items-center gap-3">

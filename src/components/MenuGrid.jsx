@@ -37,7 +37,7 @@ function CategoryCard({ cat, itemCount, onClick }) {
             alt={cat.name}
             fill
             className="object-cover"
-            sizes="(max-width: 640px) 50vw, 33vw"
+            sizes="(max-width: 640px) 50vw, (max-width: 768px) 33vw, (max-width: 1024px) 25vw, 220px"
             onError={() => setImgError(true)}
           />
         ) : (
@@ -84,7 +84,7 @@ function MenuCard({ item, disabled }) {
             alt={item.name}
             fill
             className={`object-cover ${unavailable ? 'grayscale' : ''}`}
-            sizes="(max-width: 640px) 50vw, 33vw"
+            sizes="(max-width: 640px) 50vw, (max-width: 768px) 33vw, (max-width: 1024px) 25vw, 220px"
             onError={() => setImgError(true)}
           />
         ) : (
@@ -186,7 +186,7 @@ export default function MenuGrid({ menuItems, categories, loading, disabled }) {
 
   if (loading) {
     return (
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 p-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 md:gap-4 p-4">
         {[...Array(6)].map((_, i) => (
           <div key={i} className="bg-brand-muted rounded-2xl animate-pulse aspect-[3/4]" />
         ))}
@@ -222,7 +222,7 @@ export default function MenuGrid({ menuItems, categories, loading, disabled }) {
         </div>
 
         {/* Items grid */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 px-4 pt-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 md:gap-4 px-4 pt-3">
           {items.map(item => (
             <MenuCard key={item.id} item={item} disabled={disabled} />
           ))}
@@ -241,7 +241,7 @@ export default function MenuGrid({ menuItems, categories, loading, disabled }) {
         <p className="text-xs text-gray-400 mt-0.5">Pick a category to see the full menu</p>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 px-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 md:gap-4 px-4">
         {grouped.map(cat => (
           <CategoryCard
             key={cat.id}
